@@ -315,3 +315,41 @@ test('hr staff can view, update with hr notes, get presigned cv url, reprocess, 
 
     expect(Candidate::withTrashed()->find($candidate->id)?->trashed())->toBeTrue();
 });
+
+test('ai client handles 9router trailing data done and markdown wrapped json without response_format', function (): void {
+    config()->set('services.llm.base_url', 'https://9router.test/v1');
+    config()->set('services.llm.api_key', 'test-key');
+    config()->set('services.llm.primary_model', 'cf/@cf/meta/llama-4-scout-17b-16e-instruct');
+
+    $rawBody = json_encode([
+        'choices' => [[
+            'message' => [
+                'role' => 'assistant',
+                'content' => "Berikut hasilnya:\n```json\n{\"status\":\"ok\"}\n```",
+            ],
+        ]],
+    ])."\ndata: [DONE]\n";
+
+    Http::fake([
+        'https://9router.test/v1/chat/completions' => function ($request) use ($rawBody) {
+            expect($request->data())->not->toHaveKey('response_format');
+
+            return Http::response($rawBody, 200, ['Content-Type' => 'application/json']);
+        },
+    ]);
+
+    $aiClient = app(AiClientService::class);
+    $result = $aiClient->chatJson(
+        [['role' => 'user', 'content' => 'Ping']],
+        ['status' => ['required', 'string']],
+    );
+
+    expect($result)->toBe(['status' => 'ok']);
+
+    $toolMessage = $aiClient->chatWithTools(
+        [['role' => 'user', 'content' => 'Ping']],
+        [['type' => 'function', 'function' => ['name' => 'ping']]],
+    );
+
+    expect($toolMessage['role'])->toBe('assistant');
+});
