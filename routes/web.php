@@ -54,12 +54,17 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     });
 
     Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
-    Route::put('integrations/sheets', [IntegrationController::class, 'updateSheets'])->name('integrations.sheets.update');
-    Route::post('integrations/sheets/resync', [IntegrationController::class, 'resyncSheets'])->name('integrations.sheets.resync');
     Route::post('integrations/telegram/link-code', [IntegrationController::class, 'generateTelegramCode'])->name('integrations.telegram.link-code');
 
-    Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
-    Route::get('sync-logs', [SyncLogController::class, 'index'])->name('sync-logs.index');
+    Route::middleware('role:admin')->group(function () {
+        Route::put('integrations/sheets', [IntegrationController::class, 'updateSheets'])->name('integrations.sheets.update');
+        Route::post('integrations/sheets/resync', [IntegrationController::class, 'resyncSheets'])->name('integrations.sheets.resync');
+    });
+
+    Route::middleware('role:admin,management')->group(function () {
+        Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('sync-logs', [SyncLogController::class, 'index'])->name('sync-logs.index');
+    });
 });
 
 require __DIR__.'/settings.php';

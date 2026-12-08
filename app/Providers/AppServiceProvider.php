@@ -31,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('cv-upload', function (Request $request): Limit {
             return Limit::perMinute(20)->by((string) ($request->user()->id ?? $request->ip()));
         });
+
+        RateLimiter::for('telegram-webhook', function (Request $request): Limit {
+            return Limit::perMinute(60)->by((string) $request->ip());
+        });
     }
 
     /**

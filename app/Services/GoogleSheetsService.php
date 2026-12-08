@@ -1,0 +1,225 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Application;
+use App\Models\Candidate;
+use App\Models\Employee;
+use App\Models\IntegrationSetting;
+use App\Models\JobVacancy;
+use Google\Client as GoogleClient;
+use Google\Service\Sheets as GoogleSheets;
+use Google\Service\Sheets\ValueRange;
+use RuntimeException;
+
+class GoogleSheetsService
+{
+    public function resolveSpreadsheetId(): ?string
+    {
+        $fromDb = IntegrationSetting::where('key', 'google_spreadsheet_id')->value('value');
+
+        if (is_string($fromDb) && trim($fromDb) !== '') {
+            return trim($fromDb);
+        }
+
+        $fromConfig = config('services.google_sheets.spreadsheet_id');
+
+        return is_string($fromConfig) && trim($fromConfig) !== '' ? trim($fromConfig) : null;
+    }
+
+    public function syncEntity(string $entityType, string $entityId): void
+    {
+        [$tabName, $rowValues] = $this->buildRowPayload($entityType, $entityId);
+
+        if ($tabName === '' || $rowValues === []) {
+            return;
+        }
+
+        $this->upsertRow($tabName, $entityId, $rowValues);
+    }
+
+    /**
+     * @param  array<int, scalar|null>  $rowValues
+     */
+    public function upsertRow(string $tabName, string $recordId, array $rowValues): void
+    {
+        $spreadsheetId = $this->resolveSpreadsheetId();
+
+        if ($spreadsheetId === null) {
+            throw new RuntimeException('Google Spreadsheet ID belum dikonfigurasi.');
+        }
+
+        $sheets = $this->makeSheetsClient();
+        $rangeColumnA = sprintf('%s!A:A', $tabName);
+        $response = $sheets->spreadsheets_values->get($spreadsheetId, $rangeColumnA);
+        $rows = $response->getValues() ?? [];
+
+        $existingRowNumber = null;
+        foreach ($rows as $index => $row) {
+            if (isset($row[0]) && (string) $row[0] === $recordId) {
+                $existingRowNumber = $index + 1;
+                break;
+            }
+        }
+
+        $body = new ValueRange([
+            'values' => [array_map(static fn (mixed $v): string => (string) ($v ?? ''), $rowValues)],
+        ]);
+
+        if ($existingRowNumber !== null) {
+            $updateRange = sprintf('%s!A%d', $tabName, $existingRowNumber);
+            $sheets->spreadsheets_values->update($spreadsheetId, $updateRange, $body, [
+                'valueInputOption' => 'USER_ENTERED',
+            ]);
+
+            return;
+        }
+
+        $appendRange = sprintf('%s!A1', $tabName);
+        $sheets->spreadsheets_values->append($spreadsheetId, $appendRange, $body, [
+            'valueInputOption' => 'USER_ENTERED',
+            'insertDataOption' => 'INSERT_ROWS',
+        ]);
+    }
+
+    /**
+     * @return array{0: string, 1: array<int, scalar|null>}
+     */
+    private function buildRowPayload(string $entityType, string $entityId): array
+    {
+        return match ($entityType) {
+            'employee' => $this->buildEmployeeRow($entityId),
+            'job_vacancy' => $this->buildJobRow($entityId),
+            'candidate' => $this->buildCandidateRow($entityId),
+            'application' => $this->buildApplicationRow($entityId),
+            default => ['', []],
+        };
+    }
+
+    /**
+     * @return array{0: string, 1: array<int, scalar|null>}
+     */
+    private function buildEmployeeRow(string $entityId): array
+    {
+        $employee = Employee::withTrashed()->find($entityId);
+        if ($employee === null) {
+            return ['', []];
+        }
+
+        return [
+            'Employees',
+            [
+                $employee->id,
+                $employee->employee_code,
+                $employee->full_name,
+                $employee->email,
+                $employee->phone,
+                $employee->department,
+                $employee->position,
+                $employee->employment_status->value,
+                $employee->join_date->toDateString(),
+                $employee->updated_at?->toIso8601String(),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{0: string, 1: array<int, scalar|null>}
+     */
+    private function buildJobRow(string $entityId): array
+    {
+        $job = JobVacancy::find($entityId);
+        if ($job === null) {
+            return ['', []];
+        }
+
+        return [
+            'Jobs',
+            [
+                $job->id,
+                $job->title,
+                $job->department,
+                $job->status->value,
+                $job->min_experience_years,
+                $job->created_at?->toIso8601String(),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{0: string, 1: array<int, scalar|null>}
+     */
+    private function buildCandidateRow(string $entityId): array
+    {
+        $candidate = Candidate::withTrashed()->find($entityId);
+        if ($candidate === null) {
+            return ['', []];
+        }
+
+        $skills = implode(', ', $candidate->skills_array);
+
+        return [
+            'Candidates',
+            [
+                $candidate->id,
+                $candidate->full_name,
+                $candidate->email,
+                $candidate->phone,
+                $skills,
+                $candidate->extraction_status->value,
+                $candidate->created_at?->toIso8601String(),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{0: string, 1: array<int, scalar|null>}
+     */
+    private function buildApplicationRow(string $entityId): array
+    {
+        $application = Application::with(['jobVacancy', 'candidate' => fn ($q) => $q->withTrashed()])->find($entityId);
+        if ($application === null) {
+            return ['', []];
+        }
+
+        return [
+            'Applications',
+            [
+                $application->id,
+                $application->jobVacancy->title ?? '',
+                $application->candidate->full_name ?? '',
+                $application->stage->value,
+                $application->ai_match_score,
+                $application->ai_match_summary,
+                $application->updated_at?->toIso8601String(),
+            ],
+        ];
+    }
+
+    private function makeSheetsClient(): GoogleSheets
+    {
+        $rawJson = (string) config('services.google_sheets.service_account_json');
+
+        if (trim($rawJson) === '') {
+            throw new RuntimeException('GOOGLE_SERVICE_ACCOUNT_JSON belum dikonfigurasi.');
+        }
+
+        $decoded = json_decode($rawJson, true);
+        if (! is_array($decoded)) {
+            $base64Decoded = base64_decode($rawJson, true);
+            if ($base64Decoded !== false) {
+                $decoded = json_decode($base64Decoded, true);
+            }
+        }
+
+        if (! is_array($decoded)) {
+            throw new RuntimeException('Format GOOGLE_SERVICE_ACCOUNT_JSON tidak valid.');
+        }
+
+        $client = new GoogleClient;
+        $client->setAuthConfig($decoded);
+        $client->addScope(GoogleSheets::SPREADSHEETS);
+
+        return new GoogleSheets($client);
+    }
+}
