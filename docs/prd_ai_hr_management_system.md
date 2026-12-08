@@ -8,7 +8,7 @@ Stack utama: Laravel 13 + Inertia.js v3 + Fortify + Wayfinder (Monolith SPA deng
 
 ### Latar belakang masalah
 
-Proses rekrutmen dan administrasi karyawan di banyak perusahaan masih tersebar di beberapa tempat: file CV menumpuk di folder atau email, pelacakan pelamar dilakukan manual di spreadsheet, dan permintaan data cepat dari tim HR atau manajemen harus dicari satu per satu. Akibatnya, penyaringan CV memakan waktu lama, data antar file sering tidak sinkron, dan risiko kesalahan input tinggi.
+Proses rekrutmen dan administrasi karyawan di banyak perusahaan masih tersebar di beberapa tempat: file CV menumpuk di folder atau email, pelacakan pelamar dilakukan manual di spreadsheet, dan permintaan data cepat dari tim HR atau manajemen harus dicari satu per satu. Akibatnya, penyaringan CV memakan waktu lama, data antar file sering tidak sync, dan risiko kesalahan input tinggi.
 
 ### Tujuan produk
 
