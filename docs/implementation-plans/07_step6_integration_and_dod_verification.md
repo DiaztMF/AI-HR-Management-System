@@ -5,12 +5,13 @@
 ---
 
 ## 1. Proses Merge Final ke `main`
+
 1. Pastikan baik branch `be` maupun `fe` sudah melakukan `git pull origin main` dan menyelesaikan seluruh checklist Step 1–5.
 2. Jalankan `composer run ci:check` di masing-masing branch hingga 0 error.
 3. Merge PR branch `be` ke `main`, lalu merge PR branch `fe` ke `main`.
 4. Di branch `main`:
-   - Jalankan `php artisan wayfinder:generate` untuk memastikan seluruh route & action TS sinkron.
-   - Jalankan `npm run build` dan `composer run ci:check`.
+    - Jalankan `php artisan wayfinder:generate` untuk memastikan seluruh route & action TS sinkron.
+    - Jalankan `npm run build` dan `composer run ci:check`.
 
 ---
 

@@ -10,12 +10,15 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "google/apiclient": "*",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
-        "laravel/wayfinder": "^0.1.14"
+        "laravel/wayfinder": "^0.1.14",
+        "league/flysystem-aws-s3-v3": "*",
+        "smalot/pdfparser": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",
@@ -76,6 +79,7 @@
             "@types:check",
             "@php artisan test"
         ],
+        "pre-autoload-dump": "Google\\Task\\Composer::cleanup",
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
@@ -97,6 +101,9 @@
         ]
     },
     "extra": {
+        "google/apiclient-services": [
+            "Sheets"
+        ],
         "laravel": {
             "dont-discover": [],
             "installer": {
