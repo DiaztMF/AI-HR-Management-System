@@ -24,15 +24,17 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     });
 
     Route::get('jobs', [JobVacancyController::class, 'index'])->name('jobs.index');
-    Route::post('jobs', [JobVacancyController::class, 'store'])->name('jobs.store');
     Route::get('jobs/{job}', [JobVacancyController::class, 'show'])->name('jobs.show');
-    Route::patch('jobs/{job}', [JobVacancyController::class, 'update'])->name('jobs.update');
-
-    Route::post('jobs/{job}/cv-upload', [CandidateUploadController::class, 'store'])->name('jobs.cv-upload');
     Route::get('jobs/{job}/applications', [ApplicationController::class, 'index'])->name('jobs.applications.index');
 
-    Route::patch('applications/{application}/stage', [ApplicationController::class, 'updateStage'])->name('applications.stage.update');
-    Route::post('applications/{application}/convert-employee', [ApplicationController::class, 'convertToEmployee'])->name('applications.convert-employee');
+    Route::middleware('role:admin,hr_staff')->group(function () {
+        Route::post('jobs', [JobVacancyController::class, 'store'])->name('jobs.store');
+        Route::patch('jobs/{job}', [JobVacancyController::class, 'update'])->name('jobs.update');
+        Route::post('jobs/{job}/cv-upload', [CandidateUploadController::class, 'store'])->name('jobs.cv-upload');
+
+        Route::patch('applications/{application}/stage', [ApplicationController::class, 'updateStage'])->name('applications.stage.update');
+        Route::post('applications/{application}/convert-employee', [ApplicationController::class, 'convertToEmployee'])->name('applications.convert-employee');
+    });
 
     Route::get('candidates/{candidate}', [CandidateController::class, 'show'])->name('candidates.show');
     Route::patch('candidates/{candidate}', [CandidateController::class, 'update'])->name('candidates.update');
