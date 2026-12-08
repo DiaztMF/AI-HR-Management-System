@@ -35,4 +35,26 @@ return [
         ],
     ],
 
+    'llm' => [
+        'base_url' => env('LLM_BASE_URL'),
+        'api_key' => env('LLM_API_KEY'),
+        'primary_model' => env('LLM_PRIMARY_MODEL'),
+        'fallback_model' => env('LLM_FALLBACK_MODEL', 'gemini-2.5-flash'),
+    ],
+
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'base_url' => env('GEMINI_OPENAI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'),
+    ],
+
+    'google_sheets' => [
+        'service_account_json' => env('GOOGLE_SERVICE_ACCOUNT_JSON'),
+        'spreadsheet_id' => env('GOOGLE_SPREADSHEET_ID'),
+    ],
+
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+    ],
+
 ];
