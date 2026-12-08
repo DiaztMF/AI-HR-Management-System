@@ -1,10 +1,5 @@
 {
-    "agents": [
-        "antigravity",
-        "pi",
-        "opencode",
-        "claude_code"
-    ],
+    "agents": ["antigravity", "pi", "opencode", "claude_code"],
     "cloud": true,
     "guidelines": true,
     "mcp": true,

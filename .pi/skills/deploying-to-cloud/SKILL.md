@@ -3,7 +3,7 @@ name: deploying-to-cloud
 description: 'Deploys and manages applications on Laravel Cloud using the `cloud` CLI: Laravel and Symfony, Node.js, Bun and Deno (Next.js, Nuxt, Express, Hono), Python (Django, FastAPI, Flask), Go, Ruby (Rails) and Rust. Use when the user wants to deploy an app, ship to cloud, create/manage applications, environments, databases, caches, object storage, queues, domains, instances, background processes, secrets, compute, scheduled tasks, check billing/usage/spend, or any Laravel Cloud infrastructure. Triggers on deploy, ship, cloud management, environment setup, database provisioning, billing/usage queries, the `cloud` CLI, and troubleshooting Laravel Cloud deployments.'
 license: MIT
 metadata:
-  author: laravel
+    author: laravel
 ---
 
 # Deploying with Laravel Cloud
@@ -87,8 +87,8 @@ Attach buckets with `cloud environment:update {environment} --bucket-keys=KEY_ID
 ## Queues And Scheduling
 
 - Managed queues are for Laravel and Symfony applications. They provision dedicated workers and autoscale based on queued work.
-  - Laravel needs a recent framework version and `aws/aws-sdk-php`; check the current Cloud documentation before changing dependencies.
-  - Symfony needs `laravel/laravel-cloud-symfony`, which provides a `cloud` Messenger transport.
+    - Laravel needs a recent framework version and `aws/aws-sdk-php`; check the current Cloud documentation before changing dependencies.
+    - Symfony needs `laravel/laravel-cloud-symfony`, which provides a `cloud` Messenger transport.
 - Every other stack runs its job workers as background processes (`background-process:create`), such as Sidekiq or Solid Queue for Rails, or a worker binary for Go or Rust.
 - The scheduler toggle works for Laravel and Symfony only. It runs `php artisan schedule:run` every minute on Laravel. When an environment has multiple replicas, use Laravel's `onOneServer` for tasks that must run once.
 - Every other stack, and any single command on a cron schedule, uses `scheduled-command` on the instance. For example, Rails runs `bundle exec bin/rails runner 'CleanupJob.perform_now'`. Schedules are evaluated in UTC, and each command can be scheduled once per instance.

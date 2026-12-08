@@ -116,29 +116,29 @@ There is no separate API routes file. Web routes live in `routes/web.php`, `rout
 
 ### Web routes
 
-| URI | Method | Name | Controller / Action | Middleware |
-|-----|--------|------|---------------------|------------|
-| `/` | GET | `home` | `Inertia::render('welcome')` | — |
-| `/dashboard` | GET | `dashboard` | `Inertia::render('dashboard')` | `auth`, `verified` |
-| `/settings` | GET | — | redirects to `/settings/profile` | `auth` |
-| `/settings/profile` | GET | `profile.edit` | `ProfileController@edit` | `auth` |
-| `/settings/profile` | PATCH | `profile.update` | `ProfileController@update` | `auth` |
-| `/settings/profile` | DELETE | `profile.destroy` | `ProfileController@destroy` | `auth`, `verified` |
-| `/settings/security` | GET | `security.edit` | `SecurityController@edit` | `auth`, `verified`, `RequirePassword` |
-| `/settings/password` | PUT | `user-password.update` | `SecurityController@update` | `auth`, `verified`, `throttle:6,1` |
-| `/settings/appearance` | GET | `appearance.edit` | `Inertia::render('settings/appearance')` | `auth`, `verified` |
+| URI                    | Method | Name                   | Controller / Action                      | Middleware                            |
+| ---------------------- | ------ | ---------------------- | ---------------------------------------- | ------------------------------------- |
+| `/`                    | GET    | `home`                 | `Inertia::render('welcome')`             | —                                     |
+| `/dashboard`           | GET    | `dashboard`            | `Inertia::render('dashboard')`           | `auth`, `verified`                    |
+| `/settings`            | GET    | —                      | redirects to `/settings/profile`         | `auth`                                |
+| `/settings/profile`    | GET    | `profile.edit`         | `ProfileController@edit`                 | `auth`                                |
+| `/settings/profile`    | PATCH  | `profile.update`       | `ProfileController@update`               | `auth`                                |
+| `/settings/profile`    | DELETE | `profile.destroy`      | `ProfileController@destroy`              | `auth`, `verified`                    |
+| `/settings/security`   | GET    | `security.edit`        | `SecurityController@edit`                | `auth`, `verified`, `RequirePassword` |
+| `/settings/password`   | PUT    | `user-password.update` | `SecurityController@update`              | `auth`, `verified`, `throttle:6,1`    |
+| `/settings/appearance` | GET    | `appearance.edit`      | `Inertia::render('settings/appearance')` | `auth`, `verified`                    |
 
 ### Controllers
 
 All controllers extend `App\Http\Controllers\Controller`.
 
 - `Settings\ProfileController`
-  - `edit(Request $request)` — renders `settings/profile`
-  - `update(ProfileUpdateRequest $request)` — updates name/email; clears email verification if the email changed; flashes a toast and redirects back to `profile.edit`
-  - `destroy(ProfileDeleteRequest $request)` — logs the user out, deletes the account, regenerates the session, redirects to `/`
+    - `edit(Request $request)` — renders `settings/profile`
+    - `update(ProfileUpdateRequest $request)` — updates name/email; clears email verification if the email changed; flashes a toast and redirects back to `profile.edit`
+    - `destroy(ProfileDeleteRequest $request)` — logs the user out, deletes the account, regenerates the session, redirects to `/`
 - `Settings\SecurityController`
-  - `edit(TwoFactorAuthenticationRequest $request)` — renders `settings/security`
-  - `update(PasswordUpdateRequest $request)` — updates the user's password; flashes a toast and redirects back
+    - `edit(TwoFactorAuthenticationRequest $request)` — renders `settings/security`
+    - `update(PasswordUpdateRequest $request)` — updates the user's password; flashes a toast and redirects back
 
 ### Fortify actions
 
@@ -164,18 +164,18 @@ The database contains `users`, `password_reset_tokens`, and `sessions` tables pl
 
 React components live in `resources/js/pages`. Inertia resolves layouts in `resources/js/app.tsx`: `welcome` has no layout; `auth/*` pages use `AuthLayout`; `settings/*` pages use `AppLayout` nested inside `SettingsLayout`; everything else uses `AppLayout`.
 
-| Page | Purpose | Layout |
-|------|---------|--------|
-| `pages/welcome.tsx` | Landing page with auth-aware navigation (Dashboard / Log in / Register) | none |
-| `pages/dashboard.tsx` | Dashboard with placeholder widgets | `AppLayout` |
-| `pages/auth/login.tsx` | Login form (email, password, remember me) | `AuthLayout` |
-| `pages/auth/register.tsx` | Register form (name, email, password, confirmation) | `AuthLayout` |
-| `pages/auth/forgot-password.tsx` | Forgot-password email form | `AuthLayout` |
-| `pages/auth/reset-password.tsx` | Reset-password form (email, password, confirmation, token) | `AuthLayout` |
-| `pages/auth/confirm-password.tsx` | Password confirmation for secure areas | `AuthLayout` |
-| `pages/settings/profile.tsx` | Update name/email; delete account | `AppLayout` + `SettingsLayout` |
-| `pages/settings/security.tsx` | Change password | `AppLayout` + `SettingsLayout` |
-| `pages/settings/appearance.tsx` | Light/dark/system appearance | `AppLayout` + `SettingsLayout` |
+| Page                              | Purpose                                                                 | Layout                         |
+| --------------------------------- | ----------------------------------------------------------------------- | ------------------------------ |
+| `pages/welcome.tsx`               | Landing page with auth-aware navigation (Dashboard / Log in / Register) | none                           |
+| `pages/dashboard.tsx`             | Dashboard with placeholder widgets                                      | `AppLayout`                    |
+| `pages/auth/login.tsx`            | Login form (email, password, remember me)                               | `AuthLayout`                   |
+| `pages/auth/register.tsx`         | Register form (name, email, password, confirmation)                     | `AuthLayout`                   |
+| `pages/auth/forgot-password.tsx`  | Forgot-password email form                                              | `AuthLayout`                   |
+| `pages/auth/reset-password.tsx`   | Reset-password form (email, password, confirmation, token)              | `AuthLayout`                   |
+| `pages/auth/confirm-password.tsx` | Password confirmation for secure areas                                  | `AuthLayout`                   |
+| `pages/settings/profile.tsx`      | Update name/email; delete account                                       | `AppLayout` + `SettingsLayout` |
+| `pages/settings/security.tsx`     | Change password                                                         | `AppLayout` + `SettingsLayout` |
+| `pages/settings/appearance.tsx`   | Light/dark/system appearance                                            | `AppLayout` + `SettingsLayout` |
 
 UI primitives live in `resources/js/components/ui/` (Radix-based: dialog, dropdown-menu, select, popover, etc.), shell components in `resources/js/components/` (app-shell, app-sidebar, nav-main, nav-user, appearance-tabs, delete-user, etc.), and Wayfinder-generated typed route/action helpers in `resources/js/routes/` and `resources/js/actions/`.
 
