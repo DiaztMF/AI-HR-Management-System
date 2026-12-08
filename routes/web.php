@@ -30,16 +30,19 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     Route::middleware('role:admin,hr_staff')->group(function () {
         Route::post('jobs', [JobVacancyController::class, 'store'])->name('jobs.store');
         Route::patch('jobs/{job}', [JobVacancyController::class, 'update'])->name('jobs.update');
-        Route::post('jobs/{job}/cv-upload', [CandidateUploadController::class, 'store'])->name('jobs.cv-upload');
+        Route::post('jobs/{job}/cv-upload', [CandidateUploadController::class, 'store'])
+            ->middleware('throttle:cv-upload')
+            ->name('jobs.cv-upload');
 
         Route::patch('applications/{application}/stage', [ApplicationController::class, 'updateStage'])->name('applications.stage.update');
         Route::post('applications/{application}/convert-employee', [ApplicationController::class, 'convertToEmployee'])->name('applications.convert-employee');
+
+        Route::patch('candidates/{candidate}', [CandidateController::class, 'update'])->name('candidates.update');
+        Route::delete('candidates/{candidate}', [CandidateController::class, 'destroy'])->name('candidates.destroy');
+        Route::post('candidates/{candidate}/reprocess', [CandidateController::class, 'reprocess'])->name('candidates.reprocess');
     });
 
     Route::get('candidates/{candidate}', [CandidateController::class, 'show'])->name('candidates.show');
-    Route::patch('candidates/{candidate}', [CandidateController::class, 'update'])->name('candidates.update');
-    Route::delete('candidates/{candidate}', [CandidateController::class, 'destroy'])->name('candidates.destroy');
-    Route::post('candidates/{candidate}/reprocess', [CandidateController::class, 'reprocess'])->name('candidates.reprocess');
     Route::get('candidates/{candidate}/cv-url', [CandidateController::class, 'cvUrl'])->name('candidates.cv-url');
 
     Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
