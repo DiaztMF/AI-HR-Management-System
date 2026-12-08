@@ -11,6 +11,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @property string $id
+ * @property string|null $full_name
+ * @property string|null $email
+ * @property string|null $phone
+ * @property array<int, array<string, mixed>> $education_json
+ * @property array<int, array<string, mixed>> $experience_json
+ * @property array<int, string> $skills_array
+ * @property array<int, string> $certifications_json
+ * @property string|null $raw_cv_text
+ * @property string $cv_storage_key
+ * @property ExtractionStatus $extraction_status
+ */
 #[Fillable([
     'full_name',
     'email',

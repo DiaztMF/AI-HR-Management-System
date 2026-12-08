@@ -10,6 +10,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property string $id
+ * @property string $title
+ * @property string $department
+ * @property string $location
+ * @property EmploymentType $employment_type
+ * @property string $description
+ * @property array<int, string> $must_have_skills
+ * @property array<int, string> $nice_to_have_skills
+ * @property int $min_experience_years
+ * @property JobStatus $status
+ * @property int $created_by
+ */
 #[Fillable([
     'title',
     'department',

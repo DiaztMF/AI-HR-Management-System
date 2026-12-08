@@ -2,8 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Enums\SyncStatus;
+use App\Models\SyncLog;
+use App\Services\GoogleSheetsService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 class SyncGoogleSheetsJob implements ShouldQueue
 {
@@ -20,8 +24,33 @@ class SyncGoogleSheetsJob implements ShouldQueue
         public readonly string $operation = 'upsert',
     ) {}
 
-    public function handle(): void
+    public function handle(GoogleSheetsService $sheetsService): void
     {
-        // Google Sheets synchronization will be implemented in Step 5.
+        if ($sheetsService->resolveSpreadsheetId() === null) {
+            return;
+        }
+
+        try {
+            $sheetsService->syncEntity($this->entityType, $this->entityId);
+
+            SyncLog::create([
+                'entity_type' => $this->entityType,
+                'entity_id' => $this->entityId,
+                'operation' => $this->operation,
+                'status' => SyncStatus::Success,
+                'synced_at' => now(),
+            ]);
+        } catch (Throwable $e) {
+            SyncLog::create([
+                'entity_type' => $this->entityType,
+                'entity_id' => $this->entityId,
+                'operation' => $this->operation,
+                'status' => SyncStatus::Failed,
+                'error_message' => $e->getMessage(),
+                'synced_at' => now(),
+            ]);
+
+            throw $e;
+        }
     }
 }
