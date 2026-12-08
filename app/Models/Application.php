@@ -8,6 +8,17 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property string $id
+ * @property string $job_vacancy_id
+ * @property string $candidate_id
+ * @property ApplicationStage $stage
+ * @property int|null $ai_match_score
+ * @property string|null $ai_match_summary
+ * @property array<int, array{requirement: string, evidence: string}> $matched_requirements_json
+ * @property array<int, string> $missing_requirements_json
+ * @property string|null $hr_notes
+ */
 #[Fillable([
     'job_vacancy_id',
     'candidate_id',
