@@ -43,9 +43,12 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     Route::get('candidates/{candidate}/cv-url', [CandidateController::class, 'cvUrl'])->name('candidates.cv-url');
 
     Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
-    Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
-    Route::patch('employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
-    Route::delete('employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+
+    Route::middleware('role:admin,hr_staff')->group(function () {
+        Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
+        Route::patch('employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+        Route::delete('employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+    });
 
     Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
     Route::put('integrations/sheets', [IntegrationController::class, 'updateSheets'])->name('integrations.sheets.update');

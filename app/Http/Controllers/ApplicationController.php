@@ -2,15 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ApplicationStage;
 use App\Enums\AuditSource;
+use App\Enums\EmploymentStatus;
+use App\Http\Requests\ConvertApplicationToEmployeeRequest;
 use App\Http\Requests\UpdateApplicationStageRequest;
 use App\Jobs\SyncGoogleSheetsJob;
 use App\Models\Application;
+use App\Models\Employee;
 use App\Models\JobVacancy;
 use App\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,6 +46,7 @@ class ApplicationController extends Controller
             'job' => $job,
             'applications' => $applications,
             'filters' => $request->only(['sort', 'direction', 'stage']),
+            'suggested_employee_code' => Employee::suggestNextCode(),
         ]);
     }
 
@@ -67,8 +73,48 @@ class ApplicationController extends Controller
         return back()->with('success', 'Tahap pelamar berhasil diperbarui.');
     }
 
-    public function convertToEmployee(Request $request, Application $application): RedirectResponse
+    public function convertToEmployee(ConvertApplicationToEmployeeRequest $request, Application $application): RedirectResponse
     {
-        return redirect()->route('employees.index')->with('success', 'Convert to employee endpoint siap diimplementasikan di Step 4.');
+        if ($application->stage !== ApplicationStage::Hired) {
+            throw ValidationException::withMessages([
+                'stage' => 'Hanya pelamar dengan status Hired yang dapat dikonversi menjadi karyawan.',
+            ]);
+        }
+
+        if (Employee::where('candidate_id', $application->candidate_id)->exists()) {
+            throw ValidationException::withMessages([
+                'candidate_id' => 'Kandidat ini sudah dikonversi menjadi karyawan aktif.',
+            ]);
+        }
+
+        $application->load(['candidate', 'jobVacancy']);
+        $candidate = $application->candidate;
+        $jobVacancy = $application->jobVacancy;
+        $validated = $request->validated();
+
+        $employee = Employee::create([
+            'employee_code' => $validated['employee_code'] ?? Employee::suggestNextCode(),
+            'candidate_id' => $application->candidate_id,
+            'full_name' => $candidate->full_name ?? 'Kandidat',
+            'email' => $candidate->email ?? 'unknown@company.local',
+            'phone' => $candidate?->phone,
+            'department' => $validated['department'] ?? $jobVacancy->department ?? 'General',
+            'position' => $validated['position'] ?? $jobVacancy->title ?? 'Staff',
+            'employment_status' => $validated['employment_status'] ?? EmploymentStatus::Probation->value,
+            'join_date' => $validated['join_date'] ?? now()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        AuditLogger::log(
+            actor: $request->user(),
+            source: AuditSource::Web,
+            action: 'convert_to_employee',
+            entity: $employee,
+            after: $employee->toArray(),
+        );
+
+        SyncGoogleSheetsJob::dispatch('employee', $employee->id, 'upsert');
+
+        return redirect()->route('employees.index')->with('success', 'Pelamar berhasil dikonversi menjadi karyawan.');
     }
 }
