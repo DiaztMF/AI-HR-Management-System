@@ -15,8 +15,12 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Manages the employee directory, soft-delete archiving, and Sheets sync.
+ */
 class EmployeeController extends Controller
 {
+    /** List active employees with search, department, status, and position filters. */
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Employee::class);
@@ -29,14 +33,14 @@ class EmployeeController extends Controller
         $employees = Employee::query()
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $subQuery) use ($search): void {
-                    $subQuery->where('full_name', 'like', "%{$search}%")
-                        ->orWhere('employee_code', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                    $subQuery->whereLike('full_name', "%{$search}%")
+                        ->orWhereLike('employee_code', "%{$search}%")
+                        ->orWhereLike('email', "%{$search}%");
                 });
             })
             ->when($department !== '', fn (Builder $query) => $query->where('department', $department))
             ->when($employmentStatus !== '', fn (Builder $query) => $query->where('employment_status', $employmentStatus))
-            ->when($position !== '', fn (Builder $query) => $query->where('position', 'like', "%{$position}%"))
+            ->when($position !== '', fn (Builder $query) => $query->whereLike('position', "%{$position}%"))
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -48,6 +52,7 @@ class EmployeeController extends Controller
         ]);
     }
 
+    /** Create a new employee record, log audit trail, and queue Sheets sync. */
     public function store(StoreEmployeeRequest $request): RedirectResponse
     {
         Gate::authorize('create', Employee::class);
@@ -70,6 +75,7 @@ class EmployeeController extends Controller
         return back()->with('success', 'Data karyawan berhasil ditambahkan.');
     }
 
+    /** Update employee details, log audit trail, and queue Sheets sync. */
     public function update(UpdateEmployeeRequest $request, Employee $employee): RedirectResponse
     {
         Gate::authorize('update', $employee);
@@ -91,6 +97,7 @@ class EmployeeController extends Controller
         return back()->with('success', 'Data karyawan berhasil diperbarui.');
     }
 
+    /** Soft-delete and deactivate an employee while keeping audit history intact. */
     public function destroy(Request $request, Employee $employee): RedirectResponse
     {
         Gate::authorize('delete', $employee);

@@ -7,6 +7,9 @@ use App\Services\AiClientService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
+/**
+ * Scores an extracted candidate profile against job requirements using AI without auto-deciding stage.
+ */
 class RunAiMatchingJob implements ShouldQueue
 {
     use Queueable;

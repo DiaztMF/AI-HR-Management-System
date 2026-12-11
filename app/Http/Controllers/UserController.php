@@ -16,8 +16,12 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Manages application user accounts and role assignments (Admin only).
+ */
 class UserController extends Controller
 {
+    /** List paginated users with search, role, and active-status filters. */
     public function index(Request $request): Response
     {
         $search = $request->string('search')->trim()->toString();
@@ -27,8 +31,8 @@ class UserController extends Controller
         $users = User::query()
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $subQuery) use ($search): void {
-                    $subQuery->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                    $subQuery->whereLike('name', "%{$search}%")
+                        ->orWhereLike('email', "%{$search}%");
                 });
             })
             ->when($role !== '', fn (Builder $query) => $query->where('role', $role))
@@ -48,6 +52,7 @@ class UserController extends Controller
         ]);
     }
 
+    /** Create a new user account and record an audit trail entry. */
     public function store(StoreUserRequest $request): RedirectResponse
     {
         $validated = $request->validated();
@@ -71,6 +76,7 @@ class UserController extends Controller
         return back()->with('success', 'Pengguna baru berhasil ditambahkan.');
     }
 
+    /** Update user details, role, or active status while preventing self-lockout. */
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
         $validated = $request->validated();

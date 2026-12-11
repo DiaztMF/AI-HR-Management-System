@@ -1,6 +1,6 @@
-# AI-HR-Management-System
+# AI-Powered HR Management & Recruitment System
 
-A Laravel 13 application with Inertia v3, React 19, and Fortify authentication.
+An internal HR management and applicant tracking system built with Laravel 13, Inertia.js v3, React 19, and Fortify. It handles job vacancies, PDF CV extraction and candidate matching via AI, employee records, one-way Google Sheets reporting, and an authenticated Telegram Bot assistant.
 
 [![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=flat&logo=laravel)](https://laravel.com)
 [![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=flat&logo=php)](https://php.net)
@@ -10,252 +10,122 @@ A Laravel 13 application with Inertia v3, React 19, and Fortify authentication.
 
 - [Installation](#installation)
 - [Quick Start](#quick-start)
-- [What is this?](#what-is-this)
-- [Why this stack](#why-this-stack)
+- [Environment Configuration](#environment-configuration)
+- [Architecture Overview](#architecture-overview)
 - [Routes & Controllers](#routes--controllers)
-- [Models & Actions](#models--actions)
-- [Frontend Pages](#frontend-pages)
-- [Examples](#examples)
-- [License](#license)
+- [Models, Jobs & Services](#models-jobs--services)
+- [Testing & Quality Checks](#testing--quality-checks)
 - [Architecture & Development Guides](#architecture--development-guides)
+- [License](#license)
 
 ## Installation
 
-This is a standard Laravel application. PHP dependencies install via Composer (the project's lockfile is `composer.lock`), and frontend dependencies install via npm (`package-lock.json` is present, so npm is the package manager).
+PHP dependencies are managed with Composer (`composer.lock`), and frontend dependencies are managed with npm (`package-lock.json`).
 
 ```bash
-# Clone the repository
 git clone <repository-url>
 cd AI-HR-Management-System
 
-# Install PHP dependencies
 composer install
-
-# Copy environment file and generate an application key
 cp .env.example .env
 php artisan key:generate
 
-# Run database migrations (uses SQLite by default)
-php artisan migrate
-
-# Install frontend dependencies and build assets
+php artisan migrate --seed
 npm install
 npm run build
 ```
 
-The app uses SQLite out of the box (`DB_CONNECTION=sqlite`), so no database server is required. If you want a different database, edit the `DB_*` variables in `.env` before running `migrate`.
-
-To run the app locally, start the Laravel dev server and the Vite dev server in parallel:
-
-```bash
-# Terminal 1
-php artisan serve
-
-# Terminal 2
-npm run dev
-```
-
-Or run both at once with:
+For local development with hot reload, run the Laravel server, Vite, and queue worker together:
 
 ```bash
 composer run dev
+php artisan queue:work
 ```
 
 Then open `http://localhost:8000`.
 
 ## Quick Start
 
-The app ships with a default authentication flow (login, registration, password reset) powered by Laravel Fortify. Here is the fastest way to get in:
+Public self-registration is disabled (`Features::registration()` is turned off in `config/fortify.php`). Accounts are created by an Administrator.
 
-1. Start the servers as shown above.
-2. Open `http://localhost:8000/register` and create an account.
-3. You are redirected to `http://localhost:8000/dashboard`.
-4. Log out from the user menu in the top-right.
+Running `php artisan migrate --seed` seeds three demo accounts (password: `password`):
 
-If you prefer tests over the browser, the same flow looks like this:
+- **Admin:** `admin@hr.local` (full access, user management, Sheets config)
+- **HR Staff:** `hr@hr.local` (jobs, CV uploads, recruitment stages, employees)
+- **Management:** `management@hr.local` (read-only dashboards, jobs, candidates, employees, summary audit logs)
 
-```php
-$user = User::factory()->create(); // password defaults to 'password'
+## Environment Configuration
 
-// Log in
-$this->post(route('login.store'), [
-    'email' => $user->email,
-    'password' => 'password',
-]);
-$this->assertAuthenticated();
+The `.env.example` template includes configuration for:
 
-// Visit the dashboard
-$this->get(route('dashboard'))->assertOk();
+- **Database (`DB_*`):** Supports Neon Serverless PostgreSQL (`pgcrypto` + `pgvector` + `DB_PGSQL_EMULATE_PREPARES` for PgBouncer) and SQLite (`:memory:` for Pest tests).
+- **Queue (`QUEUE_CONNECTION=database`, `DB_QUEUE_RETRY_AFTER=210`):** Runs background CV extraction, AI matching, and Google Sheets sync without Redis.
+- **Object Storage (`R2_*`):** Cloudflare R2 private bucket (`r2` disk in `config/filesystems.php`) for storing PDF CVs and generating 5-minute presigned URLs.
+- **AI Engine (`LLM_*`, `GEMINI_API_KEY`, `NVIDIA_NIM_*`):** OpenAI-compatible multi-tier client (`9Router` primary/fallback -> Google AI Studio Gemini -> Nvidia NIM). Vision PDF fallback also requires `pdftoppm` (`poppler-utils`) installed on the host/container.
+- **Integrations (`GOOGLE_*`, `TELEGRAM_*`):** Google Service Account JSON + Spreadsheet ID fallback, Telegram Bot token, and webhook secret (`X-Telegram-Bot-Api-Secret-Token`).
 
-// Log out
-$this->post(route('logout'));
-$this->assertGuest();
-```
+## Architecture Overview
 
-## What is this?
-
-This is a Laravel application skeleton combining Laravel 13, Inertia v3, and React 19. It is not a component library or an API package — it is a full-stack web application. Laravel handles routing, authentication, and database access on the server; Inertia lets you build the frontend as React components without building a separate SPA; Fortify provides the authentication features (login, register, password reset, email verification, two-factor, profile management).
-
-Out of the box there is one data model: `User`. There are no HR-specific models (departments, employees, leave, etc.) yet — the repository name suggests that direction, but the current code is a standard starter kit.
-
-## Why this stack
-
-Laravel + Inertia + React is a reasonable default when you want a reactive frontend without maintaining a separate API and frontend repository.
-
-- **Laravel 13** handles requests, database, queues, mail, and authentication.
-- **Inertia v3** renders React components server-side so pages feel instant without an API layer.
-- **React 19** with Tailwind v4 and Radix UI primitives for the interface.
-- **Fortify** for authentication so you don't have to build login/register/password reset from scratch.
-- **Wayfinder** generates TypeScript route helpers so your frontend references Laravel routes by name instead of hardcoded URLs.
-
-If you only need a static site or a headless API, this is more than you need. If you want a traditional server-rendered Laravel app with Blade, strip out Inertia and React.
+- **Monolith SPA:** Laravel 13 serves React 19 pages through Inertia.js v3 and typed route helpers generated by Laravel Wayfinder (`resources/js/actions/` and `resources/js/routes/`).
+- **RBAC:** Controlled via `users.role` (`admin`, `hr_staff`, `management`), `users.is_active`, `EnsureUserIsActive`, `RoleMiddleware`, and Laravel Policies (`JobVacancyPolicy`, `CandidatePolicy`, `EmployeePolicy`).
+- **ATS & AI Pipeline:** HR uploads PDFs (max 5 MB each, up to 5 per batch) to Cloudflare R2. `ProcessCvExtractionJob` extracts text locally (`smalot/pdfparser`) and falls back to 150 DPI PNG rendering (`pdftoppm`) + Vision AI for scanned PDFs, then queues `RunAiMatchingJob` for 0–100 scoring.
+- **Cross-Channel Sync:** Mutations from web or Telegram record `audit_logs` (`source: web | telegram`) and dispatch `SyncGoogleSheetsJob` to upsert rows by UUID in column A across `Employees`, `Jobs`, `Candidates`, and `Applications`.
 
 ## Routes & Controllers
 
-There is no separate API routes file. Web routes live in `routes/web.php`, `routes/settings.php`, and authentication routes are registered by Fortify. Console commands live in `routes/console.php`.
+Web routes live in `routes/web.php` and `routes/settings.php`; stateless webhook routes live in `routes/api.php`.
 
-### Web routes
+### Core Web & Webhook Routes
 
-| URI                    | Method | Name                   | Controller / Action                      | Middleware                            |
-| ---------------------- | ------ | ---------------------- | ---------------------------------------- | ------------------------------------- |
-| `/`                    | GET    | `home`                 | `Inertia::render('welcome')`             | —                                     |
-| `/dashboard`           | GET    | `dashboard`            | `Inertia::render('dashboard')`           | `auth`, `verified`                    |
-| `/settings`            | GET    | —                      | redirects to `/settings/profile`         | `auth`                                |
-| `/settings/profile`    | GET    | `profile.edit`         | `ProfileController@edit`                 | `auth`                                |
-| `/settings/profile`    | PATCH  | `profile.update`       | `ProfileController@update`               | `auth`                                |
-| `/settings/profile`    | DELETE | `profile.destroy`      | `ProfileController@destroy`              | `auth`, `verified`                    |
-| `/settings/security`   | GET    | `security.edit`        | `SecurityController@edit`                | `auth`, `verified`, `RequirePassword` |
-| `/settings/password`   | PUT    | `user-password.update` | `SecurityController@update`              | `auth`, `verified`, `throttle:6,1`    |
-| `/settings/appearance` | GET    | `appearance.edit`      | `Inertia::render('settings/appearance')` | `auth`, `verified`                    |
+| Area         | Endpoints                                                                                                                      | Controller                                | Access                                         |
+| :----------- | :----------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------- | :--------------------------------------------- |
+| Dashboard    | `GET /dashboard`                                                                                                               | `DashboardController`                     | All active roles                               |
+| Users        | `GET/POST /users`, `PATCH /users/{user}`                                                                                       | `UserController`                          | `admin`                                        |
+| Jobs         | `GET/POST /jobs`, `GET/PATCH /jobs/{job}`                                                                                      | `JobVacancyController`                    | Read: all; Write: `admin`, `hr_staff`          |
+| CV Upload    | `POST /jobs/{job}/cv-upload`                                                                                                   | `CandidateUploadController`               | `admin`, `hr_staff` (`throttle:cv-upload`)     |
+| Applications | `GET /jobs/{job}/applications`, `PATCH /applications/{application}/stage`, `POST /applications/{application}/convert-employee` | `ApplicationController`                   | Read: all; Write: `admin`, `hr_staff`          |
+| Candidates   | `GET/PATCH/DELETE /candidates/{candidate}`, `POST /candidates/{candidate}/reprocess`, `GET /candidates/{candidate}/cv-url`     | `CandidateController`                     | Read: all; Write: `admin`, `hr_staff`          |
+| Employees    | `GET/POST /employees`, `PATCH/DELETE /employees/{employee}`                                                                    | `EmployeeController`                      | Read: all; Write: `admin`, `hr_staff`          |
+| Integrations | `GET /integrations`, `PUT /integrations/sheets`, `POST /integrations/sheets/resync`, `POST /integrations/telegram/link-code`   | `IntegrationController`                   | Sheets write: `admin`; Link code: all active   |
+| Logs         | `GET /audit-logs`, `GET /sync-logs`                                                                                            | `AuditLogController`, `SyncLogController` | `admin`, `management`                          |
+| Webhook      | `POST /api/v1/webhooks/telegram`                                                                                               | `TelegramWebhookController`               | `telegram.secret`, `throttle:telegram-webhook` |
 
-### Controllers
+_(Note: Frontend pages under `resources/js/pages/` for HR modules are developed on the `fe` branch against the TypeScript contracts in `resources/js/types/hr.ts`.)_
 
-All controllers extend `App\Http\Controllers\Controller`.
+## Models, Jobs & Services
 
-- `Settings\ProfileController`
-    - `edit(Request $request)` — renders `settings/profile`
-    - `update(ProfileUpdateRequest $request)` — updates name/email; clears email verification if the email changed; flashes a toast and redirects back to `profile.edit`
-    - `destroy(ProfileDeleteRequest $request)` — logs the user out, deletes the account, regenerates the session, redirects to `/`
-- `Settings\SecurityController`
-    - `edit(TwoFactorAuthenticationRequest $request)` — renders `settings/security`
-    - `update(PasswordUpdateRequest $request)` — updates the user's password; flashes a toast and redirects back
+- **Models (`app/Models/`):** `User` (`bigint` ID), plus UUID-keyed domain models (`JobVacancy`, `Candidate`, `Application`, `Employee`, `TelegramBinding`, `TelegramLinkCode`, `TelegramPendingAction`, `SyncLog`, `AuditLog`, `IntegrationSetting`). `Candidate` and `Employee` use `SoftDeletes`.
+- **Enums (`app/Enums/`):** `UserRole`, `JobStatus`, `EmploymentType`, `ExtractionStatus`, `ApplicationStage`, `EmploymentStatus`, `AuditSource`, `SyncStatus`.
+- **Jobs (`app/Jobs/`):** `ProcessCvExtractionJob`, `RunAiMatchingJob`, `SyncGoogleSheetsJob` (`$tries = 3`, `$backoff = [2, 4, 8]`).
+- **Services (`app/Services/`):** `AiClientService`, `GoogleSheetsService`, `TelegramBotService`, `AuditLogger`.
 
-### Fortify actions
+## Testing & Quality Checks
 
-- `Actions\Fortify\CreateNewUser` — implements `CreatesNewUsers`; validates name/email/password and creates a `User`
-- `Actions\Fortify\ResetUserPassword` — implements `ResetsUserPasswords`; validates and resets a user's password
+Run the full verification suite (frontend formatting/lint, TypeScript, Pint, PHPStan, and Pest):
 
-Fortify itself registers the auth routes (`login.store`, `register.store`, `password.email`, `password.update`, `password.confirm`, `logout`, email verification, two-factor) through its service provider.
-
-## Models & Actions
-
-### `App\Models\User`
-
-The only Eloquent model. Extends `Illuminate\Foundation\Auth\User as Authenticatable`, uses `HasFactory` and `Notifiable`.
-
-- Fillable: `name`, `email`, `password`
-- Hidden: `password`, `two_factor_secret`, `two_factor_recovery_codes`, `remember_token`
-- Casts: `email_verified_at` → datetime, `password` → hashed
-- Relationships: none defined
-
-The database contains `users`, `password_reset_tokens`, and `sessions` tables plus Laravel's standard `cache`, `cache_locks`, `jobs`, `job_batches`, and `failed_jobs` tables. The seeder creates a single "Test User" (`test@example.com`).
-
-## Frontend Pages
-
-React components live in `resources/js/pages`. Inertia resolves layouts in `resources/js/app.tsx`: `welcome` has no layout; `auth/*` pages use `AuthLayout`; `settings/*` pages use `AppLayout` nested inside `SettingsLayout`; everything else uses `AppLayout`.
-
-| Page                              | Purpose                                                                 | Layout                         |
-| --------------------------------- | ----------------------------------------------------------------------- | ------------------------------ |
-| `pages/welcome.tsx`               | Landing page with auth-aware navigation (Dashboard / Log in / Register) | none                           |
-| `pages/dashboard.tsx`             | Dashboard with placeholder widgets                                      | `AppLayout`                    |
-| `pages/auth/login.tsx`            | Login form (email, password, remember me)                               | `AuthLayout`                   |
-| `pages/auth/register.tsx`         | Register form (name, email, password, confirmation)                     | `AuthLayout`                   |
-| `pages/auth/forgot-password.tsx`  | Forgot-password email form                                              | `AuthLayout`                   |
-| `pages/auth/reset-password.tsx`   | Reset-password form (email, password, confirmation, token)              | `AuthLayout`                   |
-| `pages/auth/confirm-password.tsx` | Password confirmation for secure areas                                  | `AuthLayout`                   |
-| `pages/settings/profile.tsx`      | Update name/email; delete account                                       | `AppLayout` + `SettingsLayout` |
-| `pages/settings/security.tsx`     | Change password                                                         | `AppLayout` + `SettingsLayout` |
-| `pages/settings/appearance.tsx`   | Light/dark/system appearance                                            | `AppLayout` + `SettingsLayout` |
-
-UI primitives live in `resources/js/components/ui/` (Radix-based: dialog, dropdown-menu, select, popover, etc.), shell components in `resources/js/components/` (app-shell, app-sidebar, nav-main, nav-user, appearance-tabs, delete-user, etc.), and Wayfinder-generated typed route/action helpers in `resources/js/routes/` and `resources/js/actions/`.
-
-## Examples
-
-### Register and log in (from the test suite)
-
-```php
-// Registration
-$this->post(route('register.store'), [
-    'name' => 'Test User',
-    'email' => 'test@example.com',
-    'password' => 'password',
-    'password_confirmation' => 'password',
-]);
-$this->assertAuthenticated();
-$this->get(route('dashboard'))->assertOk();
-
-// Login with a factory user (password defaults to 'password')
-$user = User::factory()->create();
-$this->post(route('login.store'), [
-    'email' => $user->email,
-    'password' => 'password',
-]);
-$this->assertAuthenticated();
-
-// Logout
-$this->actingAs($user)->post(route('logout'));
-$this->assertGuest();
+```bash
+composer run ci:check
 ```
 
-### Update a profile
+Example from `tests/Feature/EmployeeAndDashboardTest.php` (converting a hired candidate):
 
 ```php
-$user = User::factory()->create();
+$this->actingAs($hr)
+    ->post(route('applications.convert-employee', $application))
+    ->assertRedirect(route('employees.index'));
 
-$this->actingAs($user)
-    ->patch(route('profile.update'), [
-        'name' => 'New Name',
-        'email' => 'new@example.com',
-    ])
-    ->assertSessionHasNoErrors()
-    ->assertRedirect(route('profile.edit'));
+$employee = Employee::where('candidate_id', $candidate->id)->first();
+expect($employee)->not->toBeNull()
+    ->and($employee->employee_code)->toStartWith('EMP-');
 ```
-
-Changing the email logs the user out (Fortify re-verification behavior) and clears `email_verified_at`.
-
-### Delete an account
-
-```php
-$user = User::factory()->create();
-
-$this->actingAs($user)
-    ->delete(route('profile.destroy'), ['password' => 'password'])
-    ->assertRedirect(route('home'));
-
-$this->assertGuest();
-expect($user->fresh())->toBeNull();
-```
-
-### Assert an Inertia page and its props
-
-```php
-$this->actingAs($user)
-    ->withSession(['auth.password_confirmed_at' => time()])
-    ->get(route('security.edit'))
-    ->assertInertia(fn ($page) => $page
-        ->component('settings/security')
-        ->where('canManageTwoFactor', true)
-        ->where('twoFactorEnabled', false));
-```
-
-## License
-
-MIT. There is no `LICENSE` file committed in this repository yet.
 
 ## Architecture & Development Guides
 
-For deeper technical and behavioral context:
+- **[AGENTS.md](./AGENTS.md)** — Repository rules for PHP 8.3+/8.4 conventions, Inertia v3, Wayfinder, Pint, and Pest.
+- **[docs/prd_ai_hr_management_system.md](./docs/prd_ai_hr_management_system.md)** — Product requirements (v1.2).
+- **[docs/trd_ai_hr_management_system.md](./docs/trd_ai_hr_management_system.md)** — Technical architecture (v1.3).
+- **[docs/implementation-plans/00_overview_and_contract.md](./docs/implementation-plans/00_overview_and_contract.md)** — FE/BE parallel workflow, contracts, and step-by-step plans.
 
-- **[AGENTS.md](./AGENTS.md)** — Ground rules for working in this codebase: PHP conventions (constructor promotion, explicit return types, PHPDoc over comments), Inertia v3 patterns, Pint formatting, Pest testing, Wayfinder route generation, and how to run Artisan commands and tests.
+## License
 
-No `ARCHITECTURE.md`, `openspec/config.yml`, or `CONTRIBUTING.md` exists in this repository, so those are not linked here.
+MIT.

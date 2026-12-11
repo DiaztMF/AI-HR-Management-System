@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
+/**
+ * Processes authenticated private Telegram updates, AI tool calls, and 2-step stage confirmations.
+ */
 class TelegramBotService
 {
     public function __construct(
@@ -202,7 +205,7 @@ class TelegramBotService
         }
 
         $matches = Application::with(['candidate', 'jobVacancy'])
-            ->whereHas('candidate', fn (Builder $q) => $q->where('full_name', 'like', "%{$candidateName}%"))
+            ->whereHas('candidate', fn (Builder $q) => $q->whereLike('full_name', "%{$candidateName}%"))
             ->limit(5)
             ->get();
 
@@ -436,9 +439,9 @@ class TelegramBotService
 
         return Employee::query()
             ->where('is_active', true)
-            ->when($q !== '', fn (Builder $b) => $b->where('full_name', 'like', "%{$q}%"))
+            ->when($q !== '', fn (Builder $b) => $b->whereLike('full_name', "%{$q}%"))
             ->when($dept !== '', fn (Builder $b) => $b->where('department', $dept))
-            ->when($pos !== '', fn (Builder $b) => $b->where('position', 'like', "%{$pos}%"))
+            ->when($pos !== '', fn (Builder $b) => $b->whereLike('position', "%{$pos}%"))
             ->limit(10)
             ->get(['employee_code', 'full_name', 'department', 'position', 'employment_status'])
             ->toArray();
@@ -461,8 +464,11 @@ class TelegramBotService
             ->when($stage !== '', fn (Builder $b) => $b->where('stage', $stage))
             ->when($minScore !== null, fn (Builder $b) => $b->where('ai_match_score', '>=', $minScore))
             ->whereHas('candidate', function (Builder $b) use ($q, $skills): void {
-                $b->when($q !== '', fn (Builder $sub) => $sub->where('full_name', 'like', "%{$q}%"))
-                    ->when($skills !== '', fn (Builder $sub) => $sub->where('skills_array', 'like', "%{$skills}%"));
+                $b->when($q !== '', fn (Builder $sub) => $sub->whereLike('full_name', "%{$q}%"))
+                    ->when($skills !== '', fn (Builder $sub) => $sub->whereRaw(
+                        'LOWER(CAST(skills_array AS TEXT)) LIKE ?',
+                        ['%'.mb_strtolower($skills).'%'],
+                    ));
             })
             ->limit(10)
             ->get()

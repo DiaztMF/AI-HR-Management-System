@@ -21,8 +21,12 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Manages Google Sheets spreadsheet settings, manual resyncs, and Telegram link codes.
+ */
 class IntegrationController extends Controller
 {
+    /** Show current Google Sheets and Telegram binding status. */
     public function index(Request $request, GoogleSheetsService $sheetsService): Response
     {
         $binding = TelegramBinding::where('user_id', $request->user()?->id)
@@ -41,6 +45,7 @@ class IntegrationController extends Controller
         ]);
     }
 
+    /** Save target Google Spreadsheet ID (Admin only). */
     public function updateSheets(UpdateSheetsSettingsRequest $request): RedirectResponse
     {
         $spreadsheetId = trim($request->validated('spreadsheet_id'));
@@ -67,6 +72,7 @@ class IntegrationController extends Controller
         return back()->with('success', 'Konfigurasi Google Sheets berhasil disimpan.');
     }
 
+    /** Queue a full Google Sheets resync across all active and archived records. */
     public function resyncSheets(Request $request): RedirectResponse
     {
         Employee::withTrashed()->select('id')->chunk(100, function ($employees): void {
@@ -104,6 +110,7 @@ class IntegrationController extends Controller
         return back()->with('success', 'Sinkronisasi ulang Google Sheets telah dijadwalkan.');
     }
 
+    /** Generate a 6-digit Telegram verification code valid for 10 minutes. */
     public function generateTelegramCode(Request $request): JsonResponse
     {
         $user = $request->user();

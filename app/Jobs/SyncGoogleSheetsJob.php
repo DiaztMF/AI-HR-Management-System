@@ -9,6 +9,9 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
+/**
+ * Queued job that syncs a single entity to Google Sheets and records the outcome in sync_logs.
+ */
 class SyncGoogleSheetsJob implements ShouldQueue
 {
     use Queueable;

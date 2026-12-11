@@ -15,8 +15,12 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Manages job vacancies and dispatches Google Sheets sync on mutations.
+ */
 class JobVacancyController extends Controller
 {
+    /** List paginated job vacancies with applicant counts and filters. */
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', JobVacancy::class);
@@ -29,8 +33,8 @@ class JobVacancyController extends Controller
             ->withCount('applications')
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $subQuery) use ($search): void {
-                    $subQuery->where('title', 'like', "%{$search}%")
-                        ->orWhere('department', 'like', "%{$search}%");
+                    $subQuery->whereLike('title', "%{$search}%")
+                        ->orWhereLike('department', "%{$search}%");
                 });
             })
             ->when($status !== '', fn (Builder $query) => $query->where('status', $status))
@@ -45,6 +49,7 @@ class JobVacancyController extends Controller
         ]);
     }
 
+    /** Store a new job vacancy, log audit trail, and queue Sheets sync. */
     public function store(StoreJobVacancyRequest $request): RedirectResponse
     {
         Gate::authorize('create', JobVacancy::class);
@@ -68,6 +73,7 @@ class JobVacancyController extends Controller
         return back()->with('success', 'Lowongan pekerjaan berhasil dibuat.');
     }
 
+    /** Show a single job vacancy with its applicant count. */
     public function show(JobVacancy $job): Response
     {
         Gate::authorize('view', $job);
@@ -79,6 +85,7 @@ class JobVacancyController extends Controller
         ]);
     }
 
+    /** Update an existing job vacancy, log audit trail, and queue Sheets sync. */
     public function update(UpdateJobVacancyRequest $request, JobVacancy $job): RedirectResponse
     {
         Gate::authorize('update', $job);

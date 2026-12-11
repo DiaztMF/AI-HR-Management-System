@@ -300,3 +300,96 @@ test('telegram bot rejects stage update from management and executes 2-step conf
 
     Queue::assertPushed(SyncGoogleSheetsJob::class, fn (SyncGoogleSheetsJob $q): bool => $q->entityType === 'application' && $q->entityId === $application->id);
 });
+
+test('telegram bot executes read tool search_candidates case-insensitively by skill', function (): void {
+    $hr = User::factory()->create(['role' => UserRole::HrStaff]);
+
+    TelegramBinding::create([
+        'user_id' => $hr->id,
+        'telegram_user_id' => '2001',
+        'telegram_username' => 'hr_read',
+        'verified_at' => now(),
+        'is_revoked' => false,
+    ]);
+
+    $job = JobVacancy::create([
+        'title' => 'Laravel Engineer',
+        'department' => 'Engineering',
+        'location' => 'Jakarta',
+        'employment_type' => EmploymentType::FullTime,
+        'description' => 'API',
+        'must_have_skills' => ['Laravel'],
+        'nice_to_have_skills' => [],
+        'min_experience_years' => 2,
+        'status' => JobStatus::Open,
+        'created_by' => $hr->id,
+    ]);
+
+    $candidate = Candidate::create([
+        'full_name' => 'Andi Pratama',
+        'skills_array' => ['PHP', 'Laravel', 'PostgreSQL'],
+        'cv_storage_key' => 'cv/andi.pdf',
+        'extraction_status' => ExtractionStatus::Ready,
+    ]);
+
+    Application::create([
+        'job_vacancy_id' => $job->id,
+        'candidate_id' => $candidate->id,
+        'stage' => ApplicationStage::Screening,
+        'ai_match_score' => 89,
+    ]);
+
+    $callCount = 0;
+
+    Http::fake([
+        'https://9router.test/v1/chat/completions' => function ($request) use (&$callCount) {
+            $callCount++;
+
+            if ($callCount === 1) {
+                return Http::response([
+                    'choices' => [[
+                        'message' => [
+                            'role' => 'assistant',
+                            'content' => null,
+                            'tool_calls' => [[
+                                'id' => 'call_search_1',
+                                'type' => 'function',
+                                'function' => [
+                                    'name' => 'search_candidates',
+                                    'arguments' => json_encode(['skills' => 'laravel']),
+                                ],
+                            ]],
+                        ],
+                    ]],
+                ], 200);
+            }
+
+            $messages = $request->data()['messages'] ?? [];
+            $toolPayload = json_decode((string) end($messages)['content'], true);
+            expect($toolPayload['results'])->toHaveCount(1)
+                ->and($toolPayload['results'][0]['full_name'])->toBe('Andi Pratama');
+
+            return Http::response([
+                'choices' => [[
+                    'message' => [
+                        'role' => 'assistant',
+                        'content' => 'Ditemukan 1 kandidat dengan skill Laravel: Andi Pratama (skor 89).',
+                    ],
+                ]],
+            ], 200);
+        },
+        'https://api.telegram.org/*' => Http::response(['ok' => true], 200),
+    ]);
+
+    $this->withHeaders(['X-Telegram-Bot-Api-Secret-Token' => 'secret-123'])
+        ->postJson(route('webhooks.telegram'), [
+            'message' => [
+                'chat' => ['id' => 2001, 'type' => 'private'],
+                'from' => ['id' => 2001, 'username' => 'hr_read'],
+                'text' => 'Cari kandidat dengan skill laravel',
+            ],
+        ])
+        ->assertOk();
+
+    expect($callCount)->toBe(2);
+});

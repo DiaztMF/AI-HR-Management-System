@@ -16,8 +16,12 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * Handles batch PDF CV uploads to Cloudflare R2 and queues AI extraction.
+ */
 class CandidateUploadController extends Controller
 {
+    /** Store uploaded PDF CVs, create candidate/application records, and dispatch extraction jobs. */
     public function store(UploadCvRequest $request, JobVacancy $job): RedirectResponse
     {
         Gate::authorize('create', Candidate::class);

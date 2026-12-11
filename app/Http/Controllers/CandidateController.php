@@ -18,8 +18,12 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Manages candidate profiles, manual verification edits, archiving, and presigned CV URLs.
+ */
 class CandidateController extends Controller
 {
+    /** Display candidate details, applications, and linked employee status. */
     public function show(Candidate $candidate): Response
     {
         Gate::authorize('view', $candidate);
@@ -31,6 +35,7 @@ class CandidateController extends Controller
         ]);
     }
 
+    /** Save manual corrections to AI-extracted candidate fields and HR notes. */
     public function update(UpdateCandidateRequest $request, Candidate $candidate): RedirectResponse
     {
         Gate::authorize('update', $candidate);
@@ -89,6 +94,7 @@ class CandidateController extends Controller
         return back()->with('success', 'Data kandidat berhasil diperbarui.');
     }
 
+    /** Soft-delete (archive) a candidate record while preserving audit history. */
     public function destroy(Request $request, Candidate $candidate): RedirectResponse
     {
         Gate::authorize('delete', $candidate);
@@ -110,6 +116,7 @@ class CandidateController extends Controller
         return back()->with('success', 'Kandidat berhasil diarsipkan.');
     }
 
+    /** Reset extraction status to pending and re-dispatch CV extraction. */
     public function reprocess(Request $request, Candidate $candidate): RedirectResponse
     {
         Gate::authorize('update', $candidate);
@@ -135,6 +142,7 @@ class CandidateController extends Controller
         return back()->with('success', 'Ekstraksi CV dijadwalkan ulang.');
     }
 
+    /** Generate a 5-minute presigned GET URL for private R2 PDF preview. */
     public function cvUrl(Candidate $candidate): JsonResponse
     {
         Gate::authorize('view', $candidate);

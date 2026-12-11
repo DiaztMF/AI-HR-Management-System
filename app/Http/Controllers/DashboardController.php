@@ -11,8 +11,12 @@ use App\Models\JobVacancy;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Aggregates HR KPIs, recruitment funnel, department distribution, and recent audit activities.
+ */
 class DashboardController extends Controller
 {
+    /** Render the main analytics dashboard summary. */
     public function index(): Response
     {
         $funnel = collect(ApplicationStage::cases())->map(fn (ApplicationStage $stage): array => [

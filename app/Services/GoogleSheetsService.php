@@ -12,8 +12,12 @@ use Google\Service\Sheets as GoogleSheets;
 use Google\Service\Sheets\ValueRange;
 use RuntimeException;
 
+/**
+ * Performs one-way upserts from PostgreSQL entities into Google Sheets tabs by UUID.
+ */
 class GoogleSheetsService
 {
+    /** Resolve spreadsheet ID from database settings with env fallback. */
     public function resolveSpreadsheetId(): ?string
     {
         $fromDb = IntegrationSetting::where('key', 'google_spreadsheet_id')->value('value');
@@ -27,6 +31,7 @@ class GoogleSheetsService
         return is_string($fromConfig) && trim($fromConfig) !== '' ? trim($fromConfig) : null;
     }
 
+    /** Build row payload for an entity and upsert it into its corresponding sheet tab. */
     public function syncEntity(string $entityType, string $entityId): void
     {
         [$tabName, $rowValues] = $this->buildRowPayload($entityType, $entityId);

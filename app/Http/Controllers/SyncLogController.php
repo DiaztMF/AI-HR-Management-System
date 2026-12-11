@@ -8,8 +8,12 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Displays Google Sheets synchronization logs for Admin and Management.
+ */
 class SyncLogController extends Controller
 {
+    /** List paginated sync logs with entity type and status filters. */
     public function index(Request $request): Response
     {
         $entityType = $request->string('entity_type')->trim()->toString();
