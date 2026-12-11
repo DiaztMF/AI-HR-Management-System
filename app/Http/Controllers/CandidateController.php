@@ -18,8 +18,12 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Mengelola profil kandidat, koreksi manual hasil ekstraksi AI, arsip soft-delete, dan akses URL PDF.
+ */
 class CandidateController extends Controller
 {
+    /** Menampilkan detail kandidat beserta riwayat lamaran, skor kecocokan AI, dan status karyawan. */
     public function show(Candidate $candidate): Response
     {
         Gate::authorize('view', $candidate);
@@ -31,6 +35,7 @@ class CandidateController extends Controller
         ]);
     }
 
+    /** Menyimpan koreksi manual data kandidat serta catatan HR pada lamaran terkait, lalu memicu sinkronisasi Sheets. */
     public function update(UpdateCandidateRequest $request, Candidate $candidate): RedirectResponse
     {
         Gate::authorize('update', $candidate);
@@ -89,6 +94,7 @@ class CandidateController extends Controller
         return back()->with('success', 'Data kandidat berhasil diperbarui.');
     }
 
+    /** Mengarsipkan kandidat menggunakan SoftDeletes agar riwayat lamaran dan audit log tetap terjaga. */
     public function destroy(Request $request, Candidate $candidate): RedirectResponse
     {
         Gate::authorize('delete', $candidate);
@@ -110,6 +116,7 @@ class CandidateController extends Controller
         return back()->with('success', 'Kandidat berhasil diarsipkan.');
     }
 
+    /** Mengulang proses ekstraksi CV dan penilaian AI dengan mereset status ke pending dan men-dispatch job ulang. */
     public function reprocess(Request $request, Candidate $candidate): RedirectResponse
     {
         Gate::authorize('update', $candidate);
@@ -135,6 +142,7 @@ class CandidateController extends Controller
         return back()->with('success', 'Ekstraksi CV dijadwalkan ulang.');
     }
 
+    /** Membuat presigned GET URL berumur 5 menit dari Cloudflare R2 untuk pratinjau PDF di frontend. */
     public function cvUrl(Candidate $candidate): JsonResponse
     {
         Gate::authorize('view', $candidate);

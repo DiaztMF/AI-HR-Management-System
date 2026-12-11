@@ -7,10 +7,13 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
+/**
+ * Client OpenAI-compatible dengan fallback multi-tier (9Router, Gemini, dan Nvidia NIM) serta validasi JSON.
+ */
 class AiClientService
 {
     /**
-     * Send a chat completion request expecting a structured JSON object response.
+     * Mengirim permintaan chat completion dan memastikan responsnya berupa JSON valid sesuai aturan validasi.
      *
      * @param  array<int, array<string, mixed>>  $messages
      * @param  array<string, array<int, mixed>>|null  $validationRules
@@ -50,7 +53,7 @@ class AiClientService
     }
 
     /**
-     * Send a chat completion request with OpenAI function tools.
+     * Mengirim permintaan chat completion dengan daftar function tools untuk kebutuhan Tool Calling Telegram Bot.
      *
      * @param  array<int, array<string, mixed>>  $messages
      * @param  array<int, array<string, mixed>>  $tools
@@ -68,12 +71,17 @@ class AiClientService
 
         foreach ($targets as $target) {
             try {
-                $response = $this->postChatCompletion($target, [
+                $payload = [
                     'model' => $target['model'],
                     'messages' => $messages,
-                    'tools' => $tools,
                     'temperature' => 0.1,
-                ]);
+                ];
+
+                if ($tools !== []) {
+                    $payload['tools'] = $tools;
+                }
+
+                $response = $this->postChatCompletion($target, $payload);
 
                 if (! $response->successful()) {
                     $lastError = sprintf('HTTP %d dari model %s', $response->status(), $target['model']);
@@ -81,7 +89,8 @@ class AiClientService
                     continue;
                 }
 
-                $message = $response->json('choices.0.message');
+                $body = $this->decodeResponsePayload($response);
+                $message = $body['choices'][0]['message'] ?? null;
 
                 if (is_array($message)) {
                     return $message;
@@ -135,6 +144,27 @@ class AiClientService
             ];
         }
 
+        $nimBaseUrl = rtrim((string) config('services.nvidia_nim.base_url'), '/');
+        $nimApiKey = (string) config('services.nvidia_nim.api_key');
+        $nimPrimaryModel = (string) config('services.nvidia_nim.primary_model');
+        $nimFallbackModel = (string) config('services.nvidia_nim.fallback_model');
+
+        if ($nimBaseUrl !== '' && $nimApiKey !== '' && $nimPrimaryModel !== '') {
+            $targets[] = [
+                'base_url' => $nimBaseUrl,
+                'api_key' => $nimApiKey,
+                'model' => $nimPrimaryModel,
+            ];
+        }
+
+        if ($nimBaseUrl !== '' && $nimApiKey !== '' && $nimFallbackModel !== '' && $nimFallbackModel !== $nimPrimaryModel) {
+            $targets[] = [
+                'base_url' => $nimBaseUrl,
+                'api_key' => $nimApiKey,
+                'model' => $nimFallbackModel,
+            ];
+        }
+
         return $targets;
     }
 
@@ -144,25 +174,18 @@ class AiClientService
      */
     private function requestJsonContent(array $target, array $messages): string
     {
-        $payload = [
+        $response = $this->postChatCompletion($target, [
             'model' => $target['model'],
             'messages' => $messages,
-            'response_format' => ['type' => 'json_object'],
             'temperature' => 0.1,
-        ];
-
-        $response = $this->postChatCompletion($target, $payload);
-
-        if ($response->status() === 400) {
-            unset($payload['response_format']);
-            $response = $this->postChatCompletion($target, $payload);
-        }
+        ]);
 
         if (! $response->successful()) {
             throw new RuntimeException(sprintf('HTTP %d dari model %s', $response->status(), $target['model']));
         }
 
-        $content = $response->json('choices.0.message.content');
+        $body = $this->decodeResponsePayload($response);
+        $content = $body['choices'][0]['message']['content'] ?? null;
 
         if (! is_string($content) || trim($content) === '') {
             throw new RuntimeException('Konten respons AI kosong.');
@@ -179,8 +202,34 @@ class AiClientService
     {
         return Http::withToken($target['api_key'])
             ->acceptJson()
-            ->timeout(45)
+            ->timeout(60)
             ->post($target['base_url'].'/chat/completions', $payload);
+    }
+
+    /**
+     * Mem-parsing body JSON OpenAI-compatible sambil menghapus trailing `data: [DONE]` dari adapter 9Router.
+     *
+     * @return array<string, mixed>
+     */
+    private function decodeResponsePayload(Response $response): array
+    {
+        $decoded = $response->json();
+
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        $cleaned = preg_replace('/\s*data:\s*\[DONE\]\s*$/i', '', trim($response->body()));
+
+        if (is_string($cleaned)) {
+            $fallback = json_decode(trim($cleaned), true);
+
+            if (is_array($fallback)) {
+                return $fallback;
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -190,7 +239,9 @@ class AiClientService
     {
         $cleaned = trim($content);
 
-        if (preg_match('/^```(?:json)?\s*(.*?)\s*```$/is', $cleaned, $matches) === 1) {
+        if (preg_match('/```(?:json)?\s*(\{.*?\})\s*```/is', $cleaned, $matches) === 1) {
+            $cleaned = trim($matches[1]);
+        } elseif (! str_starts_with($cleaned, '{') && preg_match('/(\{.*\})/s', $cleaned, $matches) === 1) {
             $cleaned = trim($matches[1]);
         }
 

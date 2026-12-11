@@ -8,8 +8,12 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Menampilkan riwayat sinkronisasi Google Sheets untuk Admin dan Management.
+ */
 class SyncLogController extends Controller
 {
+    /** Menampilkan daftar sync log terpaginasi dengan filter jenis entitas dan status sinkronisasi. */
     public function index(Request $request): Response
     {
         $entityType = $request->string('entity_type')->trim()->toString();

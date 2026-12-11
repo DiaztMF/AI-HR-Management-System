@@ -15,14 +15,21 @@ use App\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Mengelola pipeline seleksi pelamar, perpindahan tahap, dan konversi pelamar Hired menjadi karyawan.
+ */
 class ApplicationController extends Controller
 {
+    /** Menampilkan daftar lamaran pada lowongan tertentu dengan filter tahap, pengurutan skor AI/tanggal, dan saran NIP baru. */
     public function index(Request $request, JobVacancy $job): Response
     {
+        Gate::authorize('view', $job);
+
         $sort = $request->string('sort')->trim()->toString();
         $direction = $request->string('direction')->lower()->toString();
         $stage = $request->string('stage')->trim()->toString();
@@ -50,6 +57,7 @@ class ApplicationController extends Controller
         ]);
     }
 
+    /** Memindahkan tahap seleksi pelamar, mencatat audit log sebelum/sesudah, dan menjadwalkan sync Google Sheets. */
     public function updateStage(UpdateApplicationStageRequest $request, Application $application): RedirectResponse
     {
         $validated = $request->validated();
@@ -73,6 +81,7 @@ class ApplicationController extends Controller
         return back()->with('success', 'Tahap pelamar berhasil diperbarui.');
     }
 
+    /** Mengonversi lamaran berstatus Hired menjadi record karyawan aktif sambil mencegah konversi ganda per kandidat. */
     public function convertToEmployee(ConvertApplicationToEmployeeRequest $request, Application $application): RedirectResponse
     {
         if ($application->stage !== ApplicationStage::Hired) {

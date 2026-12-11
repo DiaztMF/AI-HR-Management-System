@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 class RoleMiddleware
 {
     /**
-     * Restrict route access to users with any of the allowed roles.
+     * Membatasi akses route hanya untuk pengguna yang memiliki salah satu role yang diizinkan (mengembalikan 403 jika tidak).
      *
      * @param  Closure(Request): (Response)  $next
      */

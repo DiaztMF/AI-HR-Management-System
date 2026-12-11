@@ -6,6 +6,9 @@ use App\Enums\UserRole;
 use App\Models\Candidate;
 use App\Models\User;
 
+/**
+ * Mengatur hak akses data kandidat: baca untuk semua role aktif, ubah/arsipkan khusus Admin dan HR Staff.
+ */
 class CandidatePolicy
 {
     public function viewAny(User $user): bool

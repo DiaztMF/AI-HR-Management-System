@@ -15,8 +15,12 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Mengelola direktori karyawan, pengarsipan soft-delete, dan sinkronisasi ke Google Sheets.
+ */
 class EmployeeController extends Controller
 {
+    /** Menampilkan daftar karyawan aktif terpaginasi dengan filter pencarian, departemen, status kerja, dan jabatan. */
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Employee::class);
@@ -29,14 +33,14 @@ class EmployeeController extends Controller
         $employees = Employee::query()
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $subQuery) use ($search): void {
-                    $subQuery->where('full_name', 'like', "%{$search}%")
-                        ->orWhere('employee_code', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                    $subQuery->whereLike('full_name', "%{$search}%")
+                        ->orWhereLike('employee_code', "%{$search}%")
+                        ->orWhereLike('email', "%{$search}%");
                 });
             })
             ->when($department !== '', fn (Builder $query) => $query->where('department', $department))
             ->when($employmentStatus !== '', fn (Builder $query) => $query->where('employment_status', $employmentStatus))
-            ->when($position !== '', fn (Builder $query) => $query->where('position', 'like', "%{$position}%"))
+            ->when($position !== '', fn (Builder $query) => $query->whereLike('position', "%{$position}%"))
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -48,6 +52,7 @@ class EmployeeController extends Controller
         ]);
     }
 
+    /** Menambahkan data karyawan baru, mencatat audit log, dan menjadwalkan upsert ke tab Employees di Google Sheets. */
     public function store(StoreEmployeeRequest $request): RedirectResponse
     {
         Gate::authorize('create', Employee::class);
@@ -70,6 +75,7 @@ class EmployeeController extends Controller
         return back()->with('success', 'Data karyawan berhasil ditambahkan.');
     }
 
+    /** Memperbarui data karyawan, mencatat diff audit log, dan menjadwalkan sinkronisasi ke Google Sheets. */
     public function update(UpdateEmployeeRequest $request, Employee $employee): RedirectResponse
     {
         Gate::authorize('update', $employee);
@@ -91,6 +97,7 @@ class EmployeeController extends Controller
         return back()->with('success', 'Data karyawan berhasil diperbarui.');
     }
 
+    /** Menonaktifkan dan mengarsipkan karyawan dengan SoftDeletes sambil menjaga histori audit dan menyinkronkan status ke Sheets. */
     public function destroy(Request $request, Employee $employee): RedirectResponse
     {
         Gate::authorize('delete', $employee);

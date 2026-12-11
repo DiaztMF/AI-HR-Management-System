@@ -16,8 +16,12 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Mengelola akun pengguna dan pembagian role aplikasi (khusus Administrator).
+ */
 class UserController extends Controller
 {
+    /** Menampilkan daftar pengguna terpaginasi dengan filter pencarian nama/email, role, dan status aktif. */
     public function index(Request $request): Response
     {
         $search = $request->string('search')->trim()->toString();
@@ -27,8 +31,8 @@ class UserController extends Controller
         $users = User::query()
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $subQuery) use ($search): void {
-                    $subQuery->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                    $subQuery->whereLike('name', "%{$search}%")
+                        ->orWhereLike('email', "%{$search}%");
                 });
             })
             ->when($role !== '', fn (Builder $query) => $query->where('role', $role))
@@ -48,6 +52,7 @@ class UserController extends Controller
         ]);
     }
 
+    /** Membuat akun pengguna baru, meng-hash kata sandi, dan mencatat audit log tanpa menyimpan password. */
     public function store(StoreUserRequest $request): RedirectResponse
     {
         $validated = $request->validated();
@@ -71,6 +76,7 @@ class UserController extends Controller
         return back()->with('success', 'Pengguna baru berhasil ditambahkan.');
     }
 
+    /** Memperbarui profil, role, atau status aktif pengguna sambil mencegah Admin menonaktifkan/menurunkan role akun sendiri. */
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
         $validated = $request->validated();

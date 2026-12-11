@@ -6,6 +6,9 @@ use App\Enums\UserRole;
 use App\Models\Employee;
 use App\Models\User;
 
+/**
+ * Mengatur hak akses data karyawan: baca untuk semua role aktif, tambah/ubah/arsipkan khusus Admin dan HR Staff.
+ */
 class EmployeePolicy
 {
     public function viewAny(User $user): bool

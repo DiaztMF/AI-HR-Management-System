@@ -16,8 +16,12 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * Menangani unggahan batch CV PDF ke Cloudflare R2 dan memicu job ekstraksi AI.
+ */
 class CandidateUploadController extends Controller
 {
+    /** Menyimpan maksimal 5 file PDF ke bucket R2, membuat record kandidat & lamaran baru, lalu menjadwalkan ekstraksi AI. */
     public function store(UploadCvRequest $request, JobVacancy $job): RedirectResponse
     {
         Gate::authorize('create', Candidate::class);

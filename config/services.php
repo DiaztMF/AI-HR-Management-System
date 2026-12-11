@@ -42,6 +42,13 @@ return [
         'fallback_model' => env('LLM_FALLBACK_MODEL', 'gemini-2.5-flash'),
     ],
 
+    'nvidia_nim' => [
+        'base_url' => env('NVIDIA_NIM_BASE_URL', 'https://integrate.api.nvidia.com/v1'),
+        'api_key' => env('NVIDIA_NIM_API_KEY'),
+        'primary_model' => env('NVIDIA_NIM_PRIMARY_MODEL', 'nvidia/nemotron-3.5-super-vl-120b-a12b'),
+        'fallback_model' => env('NVIDIA_NIM_FALLBACK_MODEL', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'),
+    ],
+
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
         'base_url' => env('GEMINI_OPENAI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'),

@@ -21,8 +21,12 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Mengelola konfigurasi integrasi Google Sheets, sinkronisasi ulang massal, dan kode tautan Telegram.
+ */
 class IntegrationController extends Controller
 {
+    /** Menampilkan status koneksi Google Sheets serta status penautan akun Telegram pengguna saat ini. */
     public function index(Request $request, GoogleSheetsService $sheetsService): Response
     {
         $binding = TelegramBinding::where('user_id', $request->user()?->id)
@@ -41,6 +45,7 @@ class IntegrationController extends Controller
         ]);
     }
 
+    /** Menyimpan Spreadsheet ID target ke tabel integration_settings (khusus Admin) dan mencatat audit log. */
     public function updateSheets(UpdateSheetsSettingsRequest $request): RedirectResponse
     {
         $spreadsheetId = trim($request->validated('spreadsheet_id'));
@@ -67,6 +72,7 @@ class IntegrationController extends Controller
         return back()->with('success', 'Konfigurasi Google Sheets berhasil disimpan.');
     }
 
+    /** Menjadwalkan job sinkronisasi ulang ke Google Sheets untuk seluruh data karyawan, lowongan, kandidat, dan lamaran. */
     public function resyncSheets(Request $request): RedirectResponse
     {
         Employee::withTrashed()->select('id')->chunk(100, function ($employees): void {
@@ -104,6 +110,7 @@ class IntegrationController extends Controller
         return back()->with('success', 'Sinkronisasi ulang Google Sheets telah dijadwalkan.');
     }
 
+    /** Membuat kode verifikasi Telegram 6 digit yang berlaku 10 menit dan menonaktifkan kode lama yang belum terpakai. */
     public function generateTelegramCode(Request $request): JsonResponse
     {
         $user = $request->user();

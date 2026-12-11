@@ -12,8 +12,12 @@ use Google\Service\Sheets as GoogleSheets;
 use Google\Service\Sheets\ValueRange;
 use RuntimeException;
 
+/**
+ * Melakukan sinkronisasi satu arah (upsert berdasarkan record_id UUID di kolom A) ke Google Sheets.
+ */
 class GoogleSheetsService
 {
+    /** Mengambil Spreadsheet ID dari tabel integration_settings dengan fallback nilai .env. */
     public function resolveSpreadsheetId(): ?string
     {
         $fromDb = IntegrationSetting::where('key', 'google_spreadsheet_id')->value('value');
@@ -27,6 +31,7 @@ class GoogleSheetsService
         return is_string($fromConfig) && trim($fromConfig) !== '' ? trim($fromConfig) : null;
     }
 
+    /** Menyusun baris data sesuai entitas lalu melakukan update atau append ke tab Google Sheets terkait. */
     public function syncEntity(string $entityType, string $entityId): void
     {
         [$tabName, $rowValues] = $this->buildRowPayload($entityType, $entityId);

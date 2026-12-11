@@ -9,8 +9,12 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Menampilkan riwayat audit log untuk Admin (diff penuh) dan Management (ringkasan tanpa JSON diff).
+ */
 class AuditLogController extends Controller
 {
+    /** Menampilkan daftar audit log terpaginasi dengan filter sumber (web/telegram), entitas, dan aksi. */
     public function index(Request $request): Response
     {
         $source = $request->string('source')->trim()->toString();
@@ -21,7 +25,7 @@ class AuditLogController extends Controller
         $logs = AuditLog::with('actor:id,name')
             ->when($source !== '', fn (Builder $query) => $query->where('source', $source))
             ->when($entityType !== '', fn (Builder $query) => $query->where('entity_type', $entityType))
-            ->when($action !== '', fn (Builder $query) => $query->where('action', 'like', "%{$action}%"))
+            ->when($action !== '', fn (Builder $query) => $query->whereLike('action', "%{$action}%"))
             ->latest('created_at')
             ->paginate(20)
             ->withQueryString()
