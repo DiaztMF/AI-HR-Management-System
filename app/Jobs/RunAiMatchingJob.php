@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
 /**
- * Scores an extracted candidate profile against job requirements using AI without auto-deciding stage.
+ * Menilai kecocokan profil kandidat terhadap syarat lowongan dengan skor 0-100 tanpa mengubah tahap seleksi otomatis.
  */
 class RunAiMatchingJob implements ShouldQueue
 {
@@ -25,6 +25,7 @@ class RunAiMatchingJob implements ShouldQueue
         public readonly string $applicationId,
     ) {}
 
+    /** Menghitung ai_match_score serta daftar syarat terpenuhi/kurang, lalu menjadwalkan sync kandidat & lamaran ke Sheets. */
     public function handle(AiClientService $aiClient): void
     {
         $application = Application::with(['candidate', 'jobVacancy'])->findOrFail($this->applicationId);

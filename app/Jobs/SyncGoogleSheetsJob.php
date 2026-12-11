@@ -10,7 +10,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
 /**
- * Queued job that syncs a single entity to Google Sheets and records the outcome in sync_logs.
+ * Job antrean untuk menyinkronkan satu entitas ke Google Sheets dan mencatat statusnya di tabel sync_logs.
  */
 class SyncGoogleSheetsJob implements ShouldQueue
 {
@@ -27,6 +27,7 @@ class SyncGoogleSheetsJob implements ShouldQueue
         public readonly string $operation = 'upsert',
     ) {}
 
+    /** Menjalankan upsert ke Google Sheets jika Spreadsheet ID tersedia dan mencatat hasil Success/Failed ke sync_logs. */
     public function handle(GoogleSheetsService $sheetsService): void
     {
         if ($sheetsService->resolveSpreadsheetId() === null) {

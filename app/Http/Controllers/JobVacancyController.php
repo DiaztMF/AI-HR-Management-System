@@ -16,11 +16,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Manages job vacancies and dispatches Google Sheets sync on mutations.
+ * Mengelola lowongan pekerjaan beserta syarat AI dan memicu sinkronisasi Google Sheets.
  */
 class JobVacancyController extends Controller
 {
-    /** List paginated job vacancies with applicant counts and filters. */
+    /** Menampilkan daftar lowongan terpaginasi beserta jumlah pelamar dengan filter judul, departemen, dan status. */
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', JobVacancy::class);
@@ -49,7 +49,7 @@ class JobVacancyController extends Controller
         ]);
     }
 
-    /** Store a new job vacancy, log audit trail, and queue Sheets sync. */
+    /** Menyimpan lowongan baru, mencatat audit log, dan menjadwalkan upsert ke tab Jobs di Google Sheets. */
     public function store(StoreJobVacancyRequest $request): RedirectResponse
     {
         Gate::authorize('create', JobVacancy::class);
@@ -73,7 +73,7 @@ class JobVacancyController extends Controller
         return back()->with('success', 'Lowongan pekerjaan berhasil dibuat.');
     }
 
-    /** Show a single job vacancy with its applicant count. */
+    /** Menampilkan detail satu lowongan beserta total pelamar yang masuk. */
     public function show(JobVacancy $job): Response
     {
         Gate::authorize('view', $job);
@@ -85,7 +85,7 @@ class JobVacancyController extends Controller
         ]);
     }
 
-    /** Update an existing job vacancy, log audit trail, and queue Sheets sync. */
+    /** Memperbarui data lowongan, mencatat diff audit log, dan menjadwalkan sinkronisasi ulang ke Google Sheets. */
     public function update(UpdateJobVacancyRequest $request, JobVacancy $job): RedirectResponse
     {
         Gate::authorize('update', $job);

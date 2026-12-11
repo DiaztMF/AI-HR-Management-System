@@ -21,11 +21,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Handles recruitment pipeline views, stage transitions, and hired-to-employee conversion.
+ * Mengelola pipeline seleksi pelamar, perpindahan tahap, dan konversi pelamar Hired menjadi karyawan.
  */
 class ApplicationController extends Controller
 {
-    /** List applications for a job vacancy with stage filtering and sorting. */
+    /** Menampilkan daftar lamaran pada lowongan tertentu dengan filter tahap, pengurutan skor AI/tanggal, dan saran NIP baru. */
     public function index(Request $request, JobVacancy $job): Response
     {
         Gate::authorize('view', $job);
@@ -57,7 +57,7 @@ class ApplicationController extends Controller
         ]);
     }
 
-    /** Move an application to a new recruitment stage and queue Sheets sync. */
+    /** Memindahkan tahap seleksi pelamar, mencatat audit log sebelum/sesudah, dan menjadwalkan sync Google Sheets. */
     public function updateStage(UpdateApplicationStageRequest $request, Application $application): RedirectResponse
     {
         $validated = $request->validated();
@@ -81,7 +81,7 @@ class ApplicationController extends Controller
         return back()->with('success', 'Tahap pelamar berhasil diperbarui.');
     }
 
-    /** Convert a hired application into an active employee record once. */
+    /** Mengonversi lamaran berstatus Hired menjadi record karyawan aktif sambil mencegah konversi ganda per kandidat. */
     public function convertToEmployee(ConvertApplicationToEmployeeRequest $request, Application $application): RedirectResponse
     {
         if ($application->stage !== ApplicationStage::Hired) {

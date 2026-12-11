@@ -9,11 +9,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Displays Google Sheets synchronization logs for Admin and Management.
+ * Menampilkan riwayat sinkronisasi Google Sheets untuk Admin dan Management.
  */
 class SyncLogController extends Controller
 {
-    /** List paginated sync logs with entity type and status filters. */
+    /** Menampilkan daftar sync log terpaginasi dengan filter jenis entitas dan status sinkronisasi. */
     public function index(Request $request): Response
     {
         $entityType = $request->string('entity_type')->trim()->toString();

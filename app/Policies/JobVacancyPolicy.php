@@ -6,6 +6,9 @@ use App\Enums\UserRole;
 use App\Models\JobVacancy;
 use App\Models\User;
 
+/**
+ * Mengatur hak akses lowongan pekerjaan: baca untuk semua role aktif, tulis khusus Admin dan HR Staff.
+ */
 class JobVacancyPolicy
 {
     public function viewAny(User $user): bool

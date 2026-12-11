@@ -13,11 +13,11 @@ use Google\Service\Sheets\ValueRange;
 use RuntimeException;
 
 /**
- * Performs one-way upserts from PostgreSQL entities into Google Sheets tabs by UUID.
+ * Melakukan sinkronisasi satu arah (upsert berdasarkan record_id UUID di kolom A) ke Google Sheets.
  */
 class GoogleSheetsService
 {
-    /** Resolve spreadsheet ID from database settings with env fallback. */
+    /** Mengambil Spreadsheet ID dari tabel integration_settings dengan fallback nilai .env. */
     public function resolveSpreadsheetId(): ?string
     {
         $fromDb = IntegrationSetting::where('key', 'google_spreadsheet_id')->value('value');
@@ -31,7 +31,7 @@ class GoogleSheetsService
         return is_string($fromConfig) && trim($fromConfig) !== '' ? trim($fromConfig) : null;
     }
 
-    /** Build row payload for an entity and upsert it into its corresponding sheet tab. */
+    /** Menyusun baris data sesuai entitas lalu melakukan update atau append ke tab Google Sheets terkait. */
     public function syncEntity(string $entityType, string $entityId): void
     {
         [$tabName, $rowValues] = $this->buildRowPayload($entityType, $entityId);

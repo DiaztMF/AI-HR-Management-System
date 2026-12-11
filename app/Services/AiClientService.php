@@ -7,10 +7,13 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
+/**
+ * Client OpenAI-compatible dengan fallback multi-tier (9Router, Gemini, dan Nvidia NIM) serta validasi JSON.
+ */
 class AiClientService
 {
     /**
-     * Send a chat completion request expecting a structured JSON object response.
+     * Mengirim permintaan chat completion dan memastikan responsnya berupa JSON valid sesuai aturan validasi.
      *
      * @param  array<int, array<string, mixed>>  $messages
      * @param  array<string, array<int, mixed>>|null  $validationRules
@@ -50,7 +53,7 @@ class AiClientService
     }
 
     /**
-     * Send a chat completion request with OpenAI function tools.
+     * Mengirim permintaan chat completion dengan daftar function tools untuk kebutuhan Tool Calling Telegram Bot.
      *
      * @param  array<int, array<string, mixed>>  $messages
      * @param  array<int, array<string, mixed>>  $tools
@@ -204,7 +207,7 @@ class AiClientService
     }
 
     /**
-     * Decode OpenAI-compatible JSON body, stripping trailing `data: [DONE]` from 9Router adapters.
+     * Mem-parsing body JSON OpenAI-compatible sambil menghapus trailing `data: [DONE]` dari adapter 9Router.
      *
      * @return array<string, mixed>
      */

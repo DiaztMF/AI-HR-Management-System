@@ -7,10 +7,13 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Helper terpusat untuk mencatat jejak audit perubahan data dari kanal web maupun Telegram.
+ */
 class AuditLogger
 {
     /**
-     * Record an audit log entry for domain mutations.
+     * Menyimpan satu entri audit log beserta snapshot sebelum dan sesudah perubahan.
      *
      * @param  array<string, mixed>|null  $before
      * @param  array<string, mixed>|null  $after

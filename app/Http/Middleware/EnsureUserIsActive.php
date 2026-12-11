@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserIsActive
 {
     /**
-     * Ensure the authenticated user account is active.
+     * Memastikan akun pengguna yang sedang login berstatus aktif; jika nonaktif, paksa logout dan arahkan ke login.
      *
      * @param  Closure(Request): (Response)  $next
      */

@@ -17,11 +17,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Manages application user accounts and role assignments (Admin only).
+ * Mengelola akun pengguna dan pembagian role aplikasi (khusus Administrator).
  */
 class UserController extends Controller
 {
-    /** List paginated users with search, role, and active-status filters. */
+    /** Menampilkan daftar pengguna terpaginasi dengan filter pencarian nama/email, role, dan status aktif. */
     public function index(Request $request): Response
     {
         $search = $request->string('search')->trim()->toString();
@@ -52,7 +52,7 @@ class UserController extends Controller
         ]);
     }
 
-    /** Create a new user account and record an audit trail entry. */
+    /** Membuat akun pengguna baru, meng-hash kata sandi, dan mencatat audit log tanpa menyimpan password. */
     public function store(StoreUserRequest $request): RedirectResponse
     {
         $validated = $request->validated();
@@ -76,7 +76,7 @@ class UserController extends Controller
         return back()->with('success', 'Pengguna baru berhasil ditambahkan.');
     }
 
-    /** Update user details, role, or active status while preventing self-lockout. */
+    /** Memperbarui profil, role, atau status aktif pengguna sambil mencegah Admin menonaktifkan/menurunkan role akun sendiri. */
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
         $validated = $request->validated();

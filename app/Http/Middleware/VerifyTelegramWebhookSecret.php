@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 class VerifyTelegramWebhookSecret
 {
     /**
-     * Verify the X-Telegram-Bot-Api-Secret-Token header.
+     * Memverifikasi header X-Telegram-Bot-Api-Secret-Token pada webhook Telegram (mengembalikan 401 jika tidak cocok).
      *
      * @param  Closure(Request): (Response)  $next
      */

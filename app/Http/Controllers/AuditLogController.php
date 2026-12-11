@@ -10,11 +10,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Exposes audit trail logs to Admin (full diffs) and Management (summary only).
+ * Menampilkan riwayat audit log untuk Admin (diff penuh) dan Management (ringkasan tanpa JSON diff).
  */
 class AuditLogController extends Controller
 {
-    /** List paginated audit logs with source, entity, and action filters. */
+    /** Menampilkan daftar audit log terpaginasi dengan filter sumber (web/telegram), entitas, dan aksi. */
     public function index(Request $request): Response
     {
         $source = $request->string('source')->trim()->toString();

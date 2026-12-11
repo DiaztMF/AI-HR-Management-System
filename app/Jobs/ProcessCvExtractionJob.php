@@ -16,7 +16,7 @@ use Smalot\PdfParser\Parser;
 use Throwable;
 
 /**
- * Downloads a candidate PDF from R2, extracts text locally or via Vision AI, and queues matching.
+ * Mengunduh CV PDF dari R2, mengekstrak teks lokal atau gambar PNG via pdftoppm ke Vision AI, lalu memicu job matching.
  */
 class ProcessCvExtractionJob implements ShouldQueue
 {
@@ -35,6 +35,7 @@ class ProcessCvExtractionJob implements ShouldQueue
         public readonly string $applicationId,
     ) {}
 
+    /** Menjalankan ekstraksi teks lokal (smalot/pdfparser) atau fallback Vision AI jika teks < 100 karakter/halaman. */
     public function handle(AiClientService $aiClient): void
     {
         $candidate = Candidate::findOrFail($this->candidateId);
@@ -100,6 +101,7 @@ class ProcessCvExtractionJob implements ShouldQueue
         }
     }
 
+    /** Menandai status ekstraksi kandidat sebagai failed ketika seluruh percobaan ulang job habis. */
     public function failed(Throwable $exception): void
     {
         Candidate::where('id', $this->candidateId)->update([

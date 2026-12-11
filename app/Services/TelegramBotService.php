@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Processes authenticated private Telegram updates, AI tool calls, and 2-step stage confirmations.
+ * Memproses update chat privat Telegram, penautan akun /link, Tool Calling AI berbasis role, dan konfirmasi 2 langkah.
  */
 class TelegramBotService
 {
@@ -28,6 +28,8 @@ class TelegramBotService
     ) {}
 
     /**
+     * Menangani seluruh webhook update dari Telegram (pesan teks maupun callback tombol inline) khusus private chat.
+     *
      * @param  array<string, mixed>  $update
      */
     public function handleUpdate(array $update): void

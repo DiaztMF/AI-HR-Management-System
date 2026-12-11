@@ -16,11 +16,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Manages the employee directory, soft-delete archiving, and Sheets sync.
+ * Mengelola direktori karyawan, pengarsipan soft-delete, dan sinkronisasi ke Google Sheets.
  */
 class EmployeeController extends Controller
 {
-    /** List active employees with search, department, status, and position filters. */
+    /** Menampilkan daftar karyawan aktif terpaginasi dengan filter pencarian, departemen, status kerja, dan jabatan. */
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Employee::class);
@@ -52,7 +52,7 @@ class EmployeeController extends Controller
         ]);
     }
 
-    /** Create a new employee record, log audit trail, and queue Sheets sync. */
+    /** Menambahkan data karyawan baru, mencatat audit log, dan menjadwalkan upsert ke tab Employees di Google Sheets. */
     public function store(StoreEmployeeRequest $request): RedirectResponse
     {
         Gate::authorize('create', Employee::class);
@@ -75,7 +75,7 @@ class EmployeeController extends Controller
         return back()->with('success', 'Data karyawan berhasil ditambahkan.');
     }
 
-    /** Update employee details, log audit trail, and queue Sheets sync. */
+    /** Memperbarui data karyawan, mencatat diff audit log, dan menjadwalkan sinkronisasi ke Google Sheets. */
     public function update(UpdateEmployeeRequest $request, Employee $employee): RedirectResponse
     {
         Gate::authorize('update', $employee);
@@ -97,7 +97,7 @@ class EmployeeController extends Controller
         return back()->with('success', 'Data karyawan berhasil diperbarui.');
     }
 
-    /** Soft-delete and deactivate an employee while keeping audit history intact. */
+    /** Menonaktifkan dan mengarsipkan karyawan dengan SoftDeletes sambil menjaga histori audit dan menyinkronkan status ke Sheets. */
     public function destroy(Request $request, Employee $employee): RedirectResponse
     {
         Gate::authorize('delete', $employee);

@@ -12,11 +12,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Aggregates HR KPIs, recruitment funnel, department distribution, and recent audit activities.
+ * Menghitung ringkasan KPI HR, funnel rekrutmen, distribusi departemen, dan 10 aktivitas audit terbaru.
  */
 class DashboardController extends Controller
 {
-    /** Render the main analytics dashboard summary. */
+    /** Mengagregasi data statistik dashboard utama untuk ditampilkan pada halaman Dashboard. */
     public function index(): Response
     {
         $funnel = collect(ApplicationStage::cases())->map(fn (ApplicationStage $stage): array => [
