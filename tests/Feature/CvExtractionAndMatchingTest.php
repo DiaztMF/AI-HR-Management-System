@@ -353,3 +353,104 @@ test('ai client handles 9router trailing data done and markdown wrapped json wit
 
     expect($toolMessage['role'])->toBe('assistant');
 });
+test('ai client falls back to secondary vision model when primary is rate limited', function (): void {
+    config()->set('services.llm.base_url', 'https://9router.test/v1');
+    config()->set('services.llm.api_key', 'test-key');
+    config()->set('services.llm.primary_model', 'primary-vl');
+    config()->set('services.llm.fallback_model', 'fallback-flash');
+
+    $attemptedModels = [];
+
+    Http::fake([
+        'https://9router.test/v1/chat/completions' => function ($request) use (&$attemptedModels) {
+            $model = $request->data()['model'] ?? '';
+            $attemptedModels[] = $model;
+
+            if ($model === 'primary-vl') {
+                return Http::response(['error' => 'Rate limited'], 429);
+            }
+
+            return Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'full_name' => 'Fallback Name',
+                            'email' => 'fallback@example.com',
+                            'phone' => null,
+                            'education' => [],
+                            'experience' => [],
+                            'skills' => ['PHP'],
+                            'certifications' => [],
+                        ]),
+                    ],
+                ]],
+            ], 200);
+        },
+    ]);
+
+    $aiClient = app(AiClientService::class);
+    $result = $aiClient->chatJson(
+        [['role' => 'user', 'content' => 'Extract CV']],
+        [
+            'full_name' => ['required', 'string', 'max:255'],
+            'email' => ['nullable', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'education' => ['present', 'array'],
+            'experience' => ['present', 'array'],
+            'skills' => ['present', 'array'],
+            'certifications' => ['present', 'array'],
+        ],
+    );
+
+    expect($result['full_name'])->toBe('Fallback Name')
+        ->and($result['email'])->toBe('fallback@example.com')
+        ->and($attemptedModels)->toContain('primary-vl')
+        ->and($attemptedModels)->toContain('fallback-flash');
+});
+
+test('ai client falls back to nvidia nim targets when 9router fails', function (): void {
+    config()->set('services.llm.base_url', 'https://9router.test/v1');
+    config()->set('services.llm.api_key', 'test-key');
+    config()->set('services.llm.primary_model', '9router-primary');
+    config()->set('services.llm.fallback_model', '');
+    config()->set('services.gemini.api_key', '');
+    config()->set('services.nvidia_nim.base_url', 'https://integrate.api.nvidia.com/v1');
+    config()->set('services.nvidia_nim.api_key', 'nim-test-key');
+    config()->set('services.nvidia_nim.primary_model', 'nim-primary');
+    config()->set('services.nvidia_nim.fallback_model', 'nim-fallback');
+
+    $attempted = [];
+
+    Http::fake([
+        'https://9router.test/v1/chat/completions' => function ($request) use (&$attempted) {
+            $attempted[] = $request->data()['model'] ?? '';
+
+            return Http::response(['error' => 'Unavailable'], 503);
+        },
+        'https://integrate.api.nvidia.com/v1/chat/completions' => function ($request) use (&$attempted) {
+            $model = $request->data()['model'] ?? '';
+            $attempted[] = $model;
+
+            if ($model === 'nim-primary') {
+                return Http::response(['error' => 'Rate limited'], 429);
+            }
+
+            return Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode(['status' => 'ok']),
+                    ],
+                ]],
+            ], 200);
+        },
+    ]);
+
+    $aiClient = app(AiClientService::class);
+    $result = $aiClient->chatJson(
+        [['role' => 'user', 'content' => 'Ping']],
+        ['status' => ['required', 'string']],
+    );
+
+    expect($result)->toBe(['status' => 'ok'])
+        ->and($attempted)->toBe(['9router-primary', 'nim-primary', 'nim-fallback']);
+});

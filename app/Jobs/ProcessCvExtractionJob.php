@@ -24,6 +24,9 @@ class ProcessCvExtractionJob implements ShouldQueue
     /** @var array<int, int> */
     public array $backoff = [2, 4, 8];
 
+    /** Job pemrosesan CV dengan gambar memerlukan waktu lebih lama dari default worker. */
+    public int $timeout = 180;
+
     public function __construct(
         public readonly string $candidateId,
         public readonly string $applicationId,

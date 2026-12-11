@@ -141,6 +141,27 @@ class AiClientService
             ];
         }
 
+        $nimBaseUrl = rtrim((string) config('services.nvidia_nim.base_url'), '/');
+        $nimApiKey = (string) config('services.nvidia_nim.api_key');
+        $nimPrimaryModel = (string) config('services.nvidia_nim.primary_model');
+        $nimFallbackModel = (string) config('services.nvidia_nim.fallback_model');
+
+        if ($nimBaseUrl !== '' && $nimApiKey !== '' && $nimPrimaryModel !== '') {
+            $targets[] = [
+                'base_url' => $nimBaseUrl,
+                'api_key' => $nimApiKey,
+                'model' => $nimPrimaryModel,
+            ];
+        }
+
+        if ($nimBaseUrl !== '' && $nimApiKey !== '' && $nimFallbackModel !== '' && $nimFallbackModel !== $nimPrimaryModel) {
+            $targets[] = [
+                'base_url' => $nimBaseUrl,
+                'api_key' => $nimApiKey,
+                'model' => $nimFallbackModel,
+            ];
+        }
+
         return $targets;
     }
 
@@ -178,7 +199,7 @@ class AiClientService
     {
         return Http::withToken($target['api_key'])
             ->acceptJson()
-            ->timeout(90)
+            ->timeout(60)
             ->post($target['base_url'].'/chat/completions', $payload);
     }
 

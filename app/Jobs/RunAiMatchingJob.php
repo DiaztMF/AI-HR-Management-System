@@ -16,6 +16,8 @@ class RunAiMatchingJob implements ShouldQueue
     /** @var array<int, int> */
     public array $backoff = [2, 4, 8];
 
+    public int $timeout = 180;
+
     public function __construct(
         public readonly string $applicationId,
     ) {}
