@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 56" fill="none">
+  <!-- JMK Monogram: Pita Baja Struktural (White) + Bilah Diagonal 45° (Architectural Amber #D97706) -->
+  <g transform="translate(2, 4)">
+    <!-- Upper structural ribbon -->
+    <path d="M4 4H26L33 11L25 19H14V24H29L22 31H8C5.8 31 4 29.2 4 27V4Z" fill="#FFFFFF"/>
+    <!-- Architectural Amber 45-degree diagonal blade -->
+    <path d="M24 24L44 4H52V12L32 32H24V24Z" fill="#D97706"/>
+    <!-- Foundation beam + right structural leg -->
+    <path d="M4 38H38V31L46 23L52 29V42C52 44.2 50.2 46 48 46H4V38Z" fill="#FFFFFF"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="68" y="29" fill="#FFFFFF" font-family="Segoe UI, Instrument Sans, Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="1.2">JMK GROUP</text>
+  <text x="69" y="45" fill="#CBD5E1" font-family="Segoe UI, Instrument Sans, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="1.8">PT JAYA MANDIRI KONSTRUKSI</text>
+</svg>
