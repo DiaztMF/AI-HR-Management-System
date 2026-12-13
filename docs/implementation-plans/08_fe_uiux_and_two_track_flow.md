@@ -11,11 +11,11 @@ Untuk menjaga keamanan data internal sekaligus tetap 100% selaras dengan PRD (`d
 ### Jalur 1 — Eksternal: Visitor & Pelamar (`GET /`)
 - **Halaman**: `welcome.tsx` — **Mini Company Profile JMK Group (PT Jaya Mandiri Konstruksi)**.
 - **Audiens**: Klien, mitra, pengunjung umum, dan calon pelamar kerja (tanpa login).
-- **Kebijakan Rekrutmen Publik (Opsi A — Disepakati)**:
-  - Menampilkan **Section Pengumuman Rekrutmen / Karir (*We Are Hiring*)** berisi daftar posisi terbuka dan instruksi mengirim CV PDF ke email/kontak resmi HR (`recruitment@jmkgroup.co.id`).
+- **Kebijakan Rekrutmen Publik (Opsi A + Pola 1 — Disepakati)**:
+  - Menampilkan **Section Pengumuman Rekrutmen / Karir (*We Are Hiring*)** berisi daftar posisi terbuka; klik **"Kirim CV (PDF) ke HR"** membuka **Modal Panduan Lamar** (email `recruitment@jmkgroup.co.id` + *Salin Email*, format subjek otomatis per posisi + *Salin Subjek*, syarat PDF ≤ 5 MB, dan *Buka Aplikasi Email*).
   - **Tidak ada form lamar mandiri / upload CV publik** di Backend (sesuai ruang lingkup PRD: CV diterima HR lalu diunggah batch oleh HR Staff ke sistem ATS).
   - Fitur internal rahasia (Google Sheets Sync, AI Telegram Bot, Audit Log) **tidak diekspos** pada halaman publik.
-- **Pintu Masuk Jalur Internal**: Tombol **`Portal HR Login ↗`** di pojok kanan atas Navbar dan di Footer mengarah ke `/login` (atau langsung `/dashboard` apabila sesi sudah aktif).
+- **Pintu Masuk Jalur Internal (Pola 1)**: Hero & Navbar 100% fokus pada visitor/pelamar; akses Admin/HR/Management melalui link teks halus **`Staff / HR Login →`** di Footer atau akses langsung ke `/login` (atau otomatis ke `/dashboard` bila sesi aktif).
 
 ### Jalur 2 — Internal: Tim Perusahaan (`GET /login` → Workspace RBAC)
 - **Audiens**: Hanya akun internal resmi yang dibuat oleh Administrator (registrasi publik dinonaktifkan; diproteksi middleware `auth`, `verified`, `active`, dan `role`).

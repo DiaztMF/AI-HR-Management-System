@@ -272,3 +272,26 @@ Seluruh label UI menggunakan **Bahasa Indonesia** sebagai tampilan utama, dipeta
 6. **Loading, Empty & Feedback States**:
    - Inertia v3 deferred props wajib memakai pulsing `Skeleton` sesuai bentuk komponen.
    - Flash message (`flash.success` / `flash.error`) ditampilkan via `sonner` toast melalui `use-flash-toast.ts`.
+
+---
+
+## 7. Standar Polish UI/UX, Micro-Interaction & Edge-Case States
+
+Standar kualitas tambahan yang wajib diterapkan saat implementasi kode FE pada `branch: fe`:
+
+1. **Company Profile (`/` — Pola 1: 100% Visitor & Pelamar)**:
+   - Hero & Navbar tidak menampilkan tombol login internal; seluruh CTA diarahkan ke eksplorasi profil dan **Pengumuman Karir (*We Are Hiring*)**.
+   - Tombol **"Kirim CV (PDF) ke HR"** membuka **Modal Panduan Lamar** (email `recruitment@jmkgroup.co.id` + tombol *Salin Email*, format subjek otomatis per posisi + tombol *Salin Subjek*, ketentuan PDF ≤ 5 MB, dan tombol *Buka Aplikasi Email*).
+   - Pintu masuk Admin/HR/Management ditempatkan secara halus pada Footer (**`Staff / HR Login →`**) selain akses langsung `/login`.
+   - Sticky glassmorphic navbar (`backdrop-blur-md` saat scroll), subtle **blueprint dot-grid** pada section terang, dan hover zoom halus (`scale-[1.03]`) pada foto proyek.
+2. **Workspace HR & Navigasi**:
+   - **Auto-Collapse Sidebar (`248px` ↔ `72px`)**: Otomatis menyusut saat membuka layar lebar (**Kanban 6 Kolom** & **Split-View CV PDF**).
+   - **Topbar Quick Search (`Ctrl+K`)** & **Light/Dark Mode Toggle** langsung tersedia di topbar.
+   - **Indikator Mode Read-Only (`Management`)**: Menampilkan badge/strip halus *"Mode Pemantauan (Read-Only)"* agar penyembunyian tombol mutasi/drag terbaca sebagai hak akses resmi.
+3. **ATS, Split-View CV & Integrasi**:
+   - **Batch Upload CV PDF**: Menampilkan daftar file terpilih beserta validasi ukuran (`≤ 5 MB`, `.pdf`) & tombol hapus item sebelum submit.
+   - **Split-View Kandidat**: Menampilkan **AI Score Progress Bar (`0–100%`)** pada kartu AI Match serta shortcut **`Konversi ke Karyawan ↗`** langsung di header apabila stage sudah `hired` dan `!has_employee`.
+   - **Integrasi**: Menampilkan ikon SVG resmi (`google-sheets-logo.svg` & `telegram-logo.svg`) pada header masing-masing kartu.
+4. **Responsivitas Laptop & Tablet (`1280px–1440px`)**:
+   - Kanban 6 kolom memakai horizontal scroll dengan header kolom `sticky`; Split-View CV berubah menjadi tab `[ Pratinjau CV PDF | Analisis AI & Form ]` pada viewport kecil.
+
