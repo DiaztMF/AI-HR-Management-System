@@ -17,7 +17,7 @@ export default function AuthSplitLayout({
                 {/* Left Editorial Brand Panel (50% Desktop — Vivid Photo like FigCraft Draft A2) */}
                 <div className="relative hidden h-full flex-col justify-between overflow-hidden bg-[#0B172A] p-12 text-white lg:flex">
                     <img
-                        src="/images/jmk/login-crane.jpg"
+                        src="/images/jmk/login-crane.webp"
                         alt="Tower crane konstruksi JMK Group"
                         className="jmk-ken-burns absolute inset-0 h-full w-full object-cover object-center opacity-100"
                     />

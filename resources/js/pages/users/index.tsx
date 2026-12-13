@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useInitials } from '@/hooks/use-initials';
+import { formatDateId, safeFilterValue } from '@/lib/formatters';
 import {
     index as usersIndex,
     store as usersStore,
@@ -46,26 +47,16 @@ type Props = {
     filters: Filters;
 };
 
-function formatDate(iso: string): string {
-    try {
-        return new Intl.DateTimeFormat('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-        }).format(new Date(iso));
-    } catch {
-        return iso;
-    }
-}
-
 export default function UsersIndex({ users, filters }: Props) {
     const { auth } = usePage().props;
     const getInitials = useInitials();
 
-    const [search, setSearch] = useState(filters.search ?? '');
-    const [roleFilter, setRoleFilter] = useState(filters.role ?? 'all');
+    const [search, setSearch] = useState(safeFilterValue(filters?.search, ''));
+    const [roleFilter, setRoleFilter] = useState(
+        safeFilterValue(filters?.role, 'all'),
+    );
     const [statusFilter, setStatusFilter] = useState(
-        filters.is_active ?? 'all',
+        safeFilterValue(filters?.is_active, 'all'),
     );
 
     const [createOpen, setCreateOpen] = useState(false);
@@ -359,7 +350,7 @@ export default function UsersIndex({ users, filters }: Props) {
                                                     )}
                                                 </td>
                                                 <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums">
-                                                    {formatDate(u.created_at)}
+                                                    {formatDateId(u.created_at)}
                                                 </td>
                                                 <td className="px-4 py-3 text-right">
                                                     <Button

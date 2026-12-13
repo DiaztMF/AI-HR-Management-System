@@ -1,6 +1,15 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Archive, Pencil, Plus, RotateCcw, Search, Users } from 'lucide-react';
+import {
+    Archive,
+    Download,
+    Pencil,
+    Plus,
+    RotateCcw,
+    Search,
+    Users,
+} from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { EmptyState } from '@/components/hr/empty-state';
 import { PaginationBar } from '@/components/hr/pagination-bar';
 import { EmploymentStatusBadge } from '@/components/hr/status-badge';
@@ -25,6 +34,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { downloadCsv } from '@/lib/csv-export';
+import { formatDateId, safeFilterValue } from '@/lib/formatters';
 import {
     destroy as employeesDestroy,
     index as employeesIndex,
@@ -46,18 +57,6 @@ type Props = {
     suggested_employee_code: string;
 };
 
-function formatDate(dateStr: string): string {
-    try {
-        return new Intl.DateTimeFormat('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-        }).format(new Date(dateStr));
-    } catch {
-        return dateStr;
-    }
-}
-
 export default function EmployeesIndex({
     employees,
     filters,
@@ -67,9 +66,44 @@ export default function EmployeesIndex({
     const canMutate =
         auth.user?.role === 'admin' || auth.user?.role === 'hr_staff';
 
-    const [search, setSearch] = useState(filters.search ?? '');
-    const [department, setDepartment] = useState(filters.department ?? '');
-    const [status, setStatus] = useState(filters.employment_status ?? 'all');
+    const [search, setSearch] = useState(safeFilterValue(filters?.search, ''));
+    const [department, setDepartment] = useState(
+        safeFilterValue(filters?.department, ''),
+    );
+    const [status, setStatus] = useState(
+        safeFilterValue(filters?.employment_status, 'all'),
+    );
+
+    const handleExportCsv = () => {
+        downloadCsv(
+            'karyawan-jmk.csv',
+            [
+                'NIP',
+                'Nama Lengkap',
+                'Email',
+                'Telepon',
+                'Departemen',
+                'Jabatan',
+                'Status Kerja',
+                'Tanggal Bergabung',
+                'Status Aktif',
+            ],
+            employees.data.map((emp) => [
+                emp.employee_code,
+                emp.full_name,
+                emp.email,
+                emp.phone ?? '',
+                emp.department,
+                emp.position,
+                emp.employment_status,
+                emp.join_date.slice(0, 10),
+                emp.is_active ? 'Aktif' : 'Nonaktif',
+            ]),
+        );
+        toast.success(
+            `${employees.data.length} data karyawan diekspor ke CSV.`,
+        );
+    };
 
     const [modalMode, setModalMode] = useState<'create' | 'edit' | null>(null);
     const [editingEmp, setEditingEmp] = useState<Employee | null>(null);
@@ -194,12 +228,24 @@ export default function EmployeesIndex({
                         </h1>
                     </div>
 
-                    {canMutate && (
-                        <Button type="button" onClick={openCreateModal}>
-                            <Plus className="size-4" />
-                            Tambah Karyawan
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={handleExportCsv}
+                            disabled={employees.data.length === 0}
+                        >
+                            <Download className="size-4" />
+                            Export CSV
                         </Button>
-                    )}
+
+                        {canMutate && (
+                            <Button type="button" onClick={openCreateModal}>
+                                <Plus className="size-4" />
+                                Tambah Karyawan
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {/* Filter Bar */}
@@ -359,7 +405,9 @@ export default function EmployeesIndex({
                                                     />
                                                 </td>
                                                 <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums">
-                                                    {formatDate(emp.join_date)}
+                                                    {formatDateId(
+                                                        emp.join_date,
+                                                    )}
                                                 </td>
                                                 {canMutate && (
                                                     <td className="px-4 py-3 text-right">

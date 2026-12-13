@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { formatDateTimeId } from '@/lib/formatters';
 import { index as integrationsIndex } from '@/routes/integrations';
 import {
     resync as sheetsResync,
@@ -36,21 +37,6 @@ function getXsrfToken(): string {
         .split('; ')
         .find((row) => row.startsWith('XSRF-TOKEN='));
     return match ? decodeURIComponent(match.split('=')[1]) : '';
-}
-
-function formatDateTime(iso: string | null): string {
-    if (!iso) return 'Belum pernah disinkronkan';
-    try {
-        return new Intl.DateTimeFormat('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        }).format(new Date(iso));
-    } catch {
-        return iso;
-    }
 }
 
 export default function IntegrationsIndex({
@@ -218,7 +204,9 @@ export default function IntegrationsIndex({
                                     Sinkronisasi terakhir:{' '}
                                 </span>
                                 <span className="font-semibold text-foreground tabular-nums">
-                                    {formatDateTime(sheets.last_synced_at)}
+                                    {formatDateTimeId(sheets.last_synced_at, {
+                                        fallback: 'Belum pernah disinkronkan',
+                                    })}
                                 </span>
                             </div>
 

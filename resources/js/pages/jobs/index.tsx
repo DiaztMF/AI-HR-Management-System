@@ -38,6 +38,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { safeFilterValue } from '@/lib/formatters';
 import {
     index as jobsIndex,
     show as jobsShow,
@@ -87,10 +88,12 @@ export default function JobsIndex({ jobs, filters }: Props) {
     const canMutate =
         auth.user?.role === 'admin' || auth.user?.role === 'hr_staff';
 
-    const [search, setSearch] = useState(filters.search ?? '');
-    const [statusFilter, setStatusFilter] = useState(filters.status ?? 'all');
+    const [search, setSearch] = useState(safeFilterValue(filters?.search, ''));
+    const [statusFilter, setStatusFilter] = useState(
+        safeFilterValue(filters?.status, 'all'),
+    );
     const [departmentFilter, setDepartmentFilter] = useState(
-        filters.department ?? '',
+        safeFilterValue(filters?.department, ''),
     );
 
     const [modalMode, setModalMode] = useState<'create' | 'edit' | null>(null);

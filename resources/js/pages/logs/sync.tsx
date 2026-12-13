@@ -13,6 +13,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { formatDateTimeId, safeFilterValue } from '@/lib/formatters';
 import { index as syncLogsIndex } from '@/routes/sync-logs';
 import type { PaginatedResponse, SyncLog } from '@/types';
 
@@ -26,25 +27,13 @@ type Props = {
     filters: Filters;
 };
 
-function formatDateTime(iso: string | null): string {
-    if (!iso) return '—';
-    try {
-        return new Intl.DateTimeFormat('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-        }).format(new Date(iso));
-    } catch {
-        return iso;
-    }
-}
-
 export default function SyncLogsIndex({ logs, filters }: Props) {
-    const [entityType, setEntityType] = useState(filters.entity_type ?? 'all');
-    const [status, setStatus] = useState(filters.status ?? 'all');
+    const [entityType, setEntityType] = useState(
+        safeFilterValue(filters?.entity_type, 'all'),
+    );
+    const [status, setStatus] = useState(
+        safeFilterValue(filters?.status, 'all'),
+    );
 
     const applyFilters = (next?: Partial<Filters>) => {
         const params: Record<string, string> = {};
@@ -203,8 +192,11 @@ export default function SyncLogsIndex({ logs, filters }: Props) {
                                                 className="hover:bg-muted/30"
                                             >
                                                 <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                                                    {formatDateTime(
+                                                    {formatDateTimeId(
                                                         log.created_at,
+                                                        {
+                                                            includeSeconds: true,
+                                                        },
                                                     )}
                                                 </td>
                                                 <td className="px-4 py-3 text-xs">
@@ -224,8 +216,11 @@ export default function SyncLogsIndex({ logs, filters }: Props) {
                                                     />
                                                 </td>
                                                 <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                                                    {formatDateTime(
+                                                    {formatDateTimeId(
                                                         log.synced_at,
+                                                        {
+                                                            includeSeconds: true,
+                                                        },
                                                     )}
                                                 </td>
                                                 <td className="max-w-xs px-4 py-3 text-xs">

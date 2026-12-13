@@ -27,6 +27,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { formatDateTimeId } from '@/lib/formatters';
 import { dashboard } from '@/routes';
 import { index as auditLogsIndex } from '@/routes/audit-logs';
 import { index as employeesIndex } from '@/routes/employees';
@@ -60,20 +61,6 @@ const ACTION_LABELS: Record<string, string> = {
     resync_sheets: 'Sinkronisasi ulang Sheets',
     generate_telegram_link_code: 'Membuat kode tautan Telegram',
 };
-
-function formatDateTime(iso: string): string {
-    try {
-        return new Intl.DateTimeFormat('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        }).format(new Date(iso));
-    } catch {
-        return iso;
-    }
-}
 
 export default function Dashboard({ summary }: { summary: DashboardSummary }) {
     const { auth } = usePage().props;
@@ -409,7 +396,7 @@ export default function Dashboard({ summary }: { summary: DashboardSummary }) {
                                             </p>
                                         </div>
                                         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                                            {formatDateTime(log.created_at)}
+                                            {formatDateTimeId(log.created_at)}
                                         </span>
                                     </div>
                                 ))}

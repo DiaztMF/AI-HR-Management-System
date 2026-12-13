@@ -21,6 +21,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { formatDateTimeId, safeFilterValue } from '@/lib/formatters';
 import { index as auditLogsIndex } from '@/routes/audit-logs';
 import type { AuditLog, PaginatedResponse } from '@/types';
 
@@ -35,28 +36,17 @@ type Props = {
     filters: Filters;
 };
 
-function formatDateTime(iso: string): string {
-    try {
-        return new Intl.DateTimeFormat('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-        }).format(new Date(iso));
-    } catch {
-        return iso;
-    }
-}
-
 export default function AuditLogsIndex({ logs, filters }: Props) {
     const { auth } = usePage().props;
     const isAdmin = auth.user?.role === 'admin';
 
-    const [source, setSource] = useState(filters.source ?? 'all');
-    const [entityType, setEntityType] = useState(filters.entity_type ?? '');
-    const [action, setAction] = useState(filters.action ?? '');
+    const [source, setSource] = useState(
+        safeFilterValue(filters?.source, 'all'),
+    );
+    const [entityType, setEntityType] = useState(
+        safeFilterValue(filters?.entity_type, ''),
+    );
+    const [action, setAction] = useState(safeFilterValue(filters?.action, ''));
     const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
 
     const applyFilters = (next?: Partial<Filters>) => {
@@ -213,8 +203,11 @@ export default function AuditLogsIndex({ logs, filters }: Props) {
                                                 className="hover:bg-muted/30"
                                             >
                                                 <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                                                    {formatDateTime(
+                                                    {formatDateTimeId(
                                                         log.created_at,
+                                                        {
+                                                            includeSeconds: true,
+                                                        },
                                                     )}
                                                 </td>
                                                 <td className="px-4 py-3 font-medium text-foreground">

@@ -1,24 +1,4 @@
 import {
-    closestCorners,
-    defaultDropAnimationSideEffects,
-    DndContext,
-    DragOverlay,
-    KeyboardSensor,
-    PointerSensor,
-    pointerWithin,
-    TouchSensor,
-    useDraggable,
-    useDroppable,
-    useSensor,
-    useSensors,
-} from '@dnd-kit/core';
-import type {
-    CollisionDetection,
-    DragEndEvent,
-    DragStartEvent,
-    DropAnimation,
-} from '@dnd-kit/core';
-import {
     Head,
     Link,
     router,
@@ -28,21 +8,29 @@ import {
 } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Download,
+    Eye,
     FileUp,
-    GripVertical,
     Kanban,
     Loader2,
+    Scale,
     Search,
     Table2,
     Trash2,
     UploadCloud,
-    UserCheck,
     Users,
     X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/hr/empty-state';
+import {
+    CandidateCompareBar,
+    CandidateCompareDialog,
+} from '@/components/hr/pipeline/candidate-compare-dialog';
+import { CandidatePreviewSheet } from '@/components/hr/pipeline/candidate-preview-sheet';
+import { KanbanBoard } from '@/components/hr/pipeline/kanban-board';
+import { PIPELINE_STAGES } from '@/components/hr/pipeline/stages';
 import {
     AiMatchScoreBadge,
     ApplicationStageBadge,
@@ -69,7 +57,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { cn } from '@/lib/utils';
+import { downloadCsv } from '@/lib/csv-export';
+import { safeFilterValue } from '@/lib/formatters';
 import { convertEmployee } from '@/routes/applications';
 import { update as updateApplicationStage } from '@/routes/applications/stage';
 import { show as candidatesShow } from '@/routes/candidates';
@@ -95,304 +84,8 @@ type Props = {
     suggested_employee_code: string;
 };
 
-const STAGES: Array<{
-    key: ApplicationStage;
-    label: string;
-    accent: string;
-}> = [
-    { key: 'applied', label: 'Melamar', accent: 'bg-slate-400' },
-    { key: 'screening', label: 'Screening', accent: 'bg-sky-500' },
-    { key: 'interview', label: 'Wawancara', accent: 'bg-amber-500' },
-    { key: 'offering', label: 'Penawaran', accent: 'bg-violet-500' },
-    { key: 'hired', label: 'Diterima', accent: 'bg-emerald-500' },
-    { key: 'rejected', label: 'Ditolak', accent: 'bg-rose-500' },
-];
-
 const MAX_FILES = 5;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-
-const dropAnimation: DropAnimation = {
-    sideEffects: defaultDropAnimationSideEffects({
-        styles: {
-            active: {
-                opacity: '0.4',
-            },
-        },
-    }),
-};
-
-const kanbanCollisionDetection: CollisionDetection = (args) => {
-    const pointerCollisions = pointerWithin(args);
-    if (pointerCollisions.length > 0) {
-        return pointerCollisions;
-    }
-    return closestCorners(args);
-};
-
-function KanbanCardContent({
-    app,
-    canMutate,
-    isOverlay = false,
-    onStageChange,
-    onConvert,
-}: {
-    app: Application;
-    canMutate: boolean;
-    isOverlay?: boolean;
-    onStageChange?: (appId: string, stage: ApplicationStage) => void;
-    onConvert?: (app: Application) => void;
-}) {
-    const candidate = app.candidate;
-    const skills = candidate?.skills_array ?? [];
-
-    return (
-        <>
-            <div className="flex items-start justify-between gap-2">
-                {isOverlay ? (
-                    <span className="line-clamp-1 min-w-0 flex-1 text-sm font-bold text-foreground">
-                        {candidate?.full_name ?? 'Kandidat Tanpa Nama'}
-                    </span>
-                ) : (
-                    <Link
-                        href={candidatesShow(app.candidate_id)}
-                        onPointerDown={(e) => e.stopPropagation()}
-                        className="min-w-0 flex-1 text-sm font-bold text-foreground transition-colors hover:text-[#F97316]"
-                    >
-                        <span className="line-clamp-1">
-                            {candidate?.full_name ?? 'Kandidat Tanpa Nama'}
-                        </span>
-                    </Link>
-                )}
-
-                {canMutate && (
-                    <span
-                        className={cn(
-                            'rounded p-0.5 text-muted-foreground/70 transition-colors',
-                            !isOverlay &&
-                                'group-hover/card:bg-muted group-hover/card:text-foreground',
-                        )}
-                        aria-hidden="true"
-                    >
-                        <GripVertical className="size-4" />
-                    </span>
-                )}
-            </div>
-
-            {candidate?.email && (
-                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                    {candidate.email}
-                </p>
-            )}
-
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                <AiMatchScoreBadge
-                    score={app.ai_match_score}
-                    showLabel={false}
-                />
-                {candidate && candidate.extraction_status !== 'ready' && (
-                    <ExtractionStatusBadge
-                        status={candidate.extraction_status}
-                    />
-                )}
-            </div>
-
-            {skills.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1">
-                    {skills.slice(0, 3).map((skill) => (
-                        <span
-                            key={skill}
-                            className="rounded-sm bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground"
-                        >
-                            {skill}
-                        </span>
-                    ))}
-                    {skills.length > 3 && (
-                        <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                            +{skills.length - 3}
-                        </span>
-                    )}
-                </div>
-            )}
-
-            {canMutate && !isOverlay && onStageChange && onConvert && (
-                <div
-                    className="mt-3 flex flex-col gap-2 border-t border-border/70 pt-2.5"
-                    onPointerDown={(e) => e.stopPropagation()}
-                >
-                    <Select
-                        value={app.stage}
-                        onValueChange={(val) =>
-                            onStageChange(app.id, val as ApplicationStage)
-                        }
-                    >
-                        <SelectTrigger className="h-7 cursor-pointer text-[11px]">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {STAGES.map((st) => (
-                                <SelectItem key={st.key} value={st.key}>
-                                    {st.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    {app.stage === 'hired' && !app.has_employee && (
-                        <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => onConvert(app)}
-                            className="h-7 w-full gap-1 bg-emerald-600 text-[11px] font-semibold text-white hover:bg-emerald-700"
-                        >
-                            <UserCheck className="size-3.5" />
-                            Konversi → Karyawan
-                        </Button>
-                    )}
-
-                    {app.has_employee && (
-                        <span className="inline-flex items-center justify-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            <UserCheck className="size-3" />
-                            Sudah Jadi Karyawan
-                        </span>
-                    )}
-                </div>
-            )}
-        </>
-    );
-}
-
-function KanbanCard({
-    app,
-    canMutate,
-    onStageChange,
-    onConvert,
-}: {
-    app: Application;
-    canMutate: boolean;
-    onStageChange: (appId: string, stage: ApplicationStage) => void;
-    onConvert: (app: Application) => void;
-}) {
-    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-        id: app.id,
-        disabled: !canMutate,
-    });
-
-    return (
-        <div
-            ref={setNodeRef}
-            data-kanban-card="true"
-            {...(canMutate ? listeners : {})}
-            {...(canMutate ? attributes : {})}
-            className={cn(
-                'group/card rounded-lg border border-border bg-card p-3.5 shadow-xs transition-all duration-150',
-                canMutate &&
-                    'cursor-grab touch-none select-none hover:border-[#F97316]/50 hover:shadow-md active:cursor-grabbing',
-                isDragging &&
-                    'border-dashed border-[#F97316]/60 bg-[#F97316]/5 opacity-35 shadow-none',
-            )}
-        >
-            <KanbanCardContent
-                app={app}
-                canMutate={canMutate}
-                onStageChange={onStageChange}
-                onConvert={onConvert}
-            />
-        </div>
-    );
-}
-
-function KanbanColumn({
-    stage,
-    label,
-    accent,
-    items,
-    canMutate,
-    isDraggingAny,
-    onStageChange,
-    onConvert,
-}: {
-    stage: ApplicationStage;
-    label: string;
-    accent: string;
-    items: Application[];
-    canMutate: boolean;
-    isDraggingAny: boolean;
-    onStageChange: (appId: string, next: ApplicationStage) => void;
-    onConvert: (app: Application) => void;
-}) {
-    const { isOver, setNodeRef } = useDroppable({
-        id: stage,
-        disabled: !canMutate,
-    });
-
-    return (
-        <div
-            ref={setNodeRef}
-            data-kanban-column={stage}
-            className={cn(
-                'flex min-h-[460px] w-[280px] shrink-0 flex-col rounded-xl border border-border bg-muted/40 transition-all duration-150 select-none',
-                isOver &&
-                    'border-[#F97316] bg-orange-50/50 ring-1 ring-[#F97316]/40 dark:bg-orange-950/25',
-            )}
-        >
-            <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
-                <div className="flex items-center gap-2">
-                    <span className={cn('size-2 rounded-full', accent)} />
-                    <h3 className="text-xs font-bold tracking-wide text-foreground uppercase">
-                        {label}
-                    </h3>
-                </div>
-                <span
-                    className={cn(
-                        'rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums transition-colors',
-                        isOver
-                            ? 'bg-[#F97316] text-white'
-                            : 'bg-card text-muted-foreground',
-                    )}
-                >
-                    {items.length}
-                </span>
-            </div>
-
-            <div className="flex flex-1 flex-col gap-2.5 p-2.5">
-                {isOver && (
-                    <div className="rounded-md border border-dashed border-[#F97316]/70 bg-[#F97316]/10 px-2.5 py-1.5 text-center text-[11px] font-semibold text-[#EA580C] dark:text-[#FB923C]">
-                        Lepaskan untuk pindah ke {label}
-                    </div>
-                )}
-
-                {items.length === 0 ? (
-                    <div
-                        className={cn(
-                            'flex flex-1 items-center justify-center rounded-lg border border-dashed p-4 text-center text-[11px] transition-colors',
-                            isOver
-                                ? 'border-[#F97316]/70 bg-[#F97316]/5 font-medium text-[#EA580C] dark:text-[#FB923C]'
-                                : isDraggingAny
-                                  ? 'border-border text-muted-foreground'
-                                  : 'border-border/70 text-muted-foreground',
-                        )}
-                    >
-                        {isOver
-                            ? `Lepaskan kartu di ${label}`
-                            : isDraggingAny
-                              ? `Tarik kartu ke ${label}`
-                              : 'Belum ada pelamar di tahap ini'}
-                    </div>
-                ) : (
-                    items.map((app) => (
-                        <KanbanCard
-                            key={app.id}
-                            app={app}
-                            canMutate={canMutate}
-                            onStageChange={onStageChange}
-                            onConvert={onConvert}
-                        />
-                    ))
-                )}
-            </div>
-        </div>
-    );
-}
 
 export default function JobApplications({
     job,
@@ -407,19 +100,14 @@ export default function JobApplications({
     const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
     const [items, setItems] = useState<Application[]>(initialApplications);
     const [searchQuery, setSearchQuery] = useState('');
-    const [activeDragId, setActiveDragId] = useState<string | null>(null);
+    const [previewAppId, setPreviewAppId] = useState<string | null>(null);
+    const [compareIds, setCompareIds] = useState<string[]>([]);
+    const [compareOpen, setCompareOpen] = useState(false);
     const [uploadOpen, setUploadOpen] = useState(false);
     const [convertingApp, setConvertingApp] = useState<Application | null>(
         null,
     );
     const fileInputRef = useRef<HTMLInputElement | null>(null);
-    const boardRef = useRef<HTMLDivElement | null>(null);
-    const panState = useRef<{
-        active: boolean;
-        startX: number;
-        scrollLeft: number;
-    }>({ active: false, startX: 0, scrollLeft: 0 });
-    const [isPanning, setIsPanning] = useState(false);
 
     useEffect(() => {
         setItems(initialApplications);
@@ -438,43 +126,21 @@ export default function JobApplications({
         });
     }, [items, searchQuery]);
 
-    const activeDragApp = useMemo(
+    const previewApp = useMemo(
         () =>
-            activeDragId
-                ? (items.find((a) => a.id === activeDragId) ?? null)
+            previewAppId
+                ? (items.find((a) => a.id === previewAppId) ?? null)
                 : null,
-        [activeDragId, items],
+        [previewAppId, items],
     );
 
-    const handleBoardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-        if (e.button !== 0 || !boardRef.current) return;
-        const target = e.target as HTMLElement;
-        if (
-            target.closest(
-                '[data-kanban-card="true"], button, a, input, select, [role="combobox"]',
-            )
-        ) {
-            return;
-        }
-        panState.current = {
-            active: true,
-            startX: e.clientX,
-            scrollLeft: boardRef.current.scrollLeft,
-        };
-        setIsPanning(true);
-    };
-
-    const handleBoardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-        if (!panState.current.active || !boardRef.current) return;
-        const dx = e.clientX - panState.current.startX;
-        boardRef.current.scrollLeft = panState.current.scrollLeft - dx;
-    };
-
-    const stopBoardPan = () => {
-        if (!panState.current.active) return;
-        panState.current.active = false;
-        setIsPanning(false);
-    };
+    const comparedApps = useMemo(
+        () =>
+            compareIds
+                .map((id) => items.find((a) => a.id === id))
+                .filter((a): a is Application => Boolean(a)),
+        [compareIds, items],
+    );
 
     const hasPendingExtraction = useMemo(
         () =>
@@ -500,15 +166,18 @@ export default function JobApplications({
         }
     }, [hasPendingExtraction, start, stop]);
 
-    const sensors = useSensors(
-        useSensor(PointerSensor, {
-            activationConstraint: { distance: 6 },
-        }),
-        useSensor(TouchSensor, {
-            activationConstraint: { delay: 180, tolerance: 6 },
-        }),
-        useSensor(KeyboardSensor),
-    );
+    const handleToggleCompare = (appId: string) => {
+        setCompareIds((prev) => {
+            if (prev.includes(appId)) {
+                return prev.filter((id) => id !== appId);
+            }
+            if (prev.length >= 3) {
+                toast.info('Maksimal 3 kandidat untuk perbandingan sekaligus.');
+                return prev;
+            }
+            return [...prev, appId];
+        });
+    };
 
     const handleStageChange = (appId: string, nextStage: ApplicationStage) => {
         if (!canMutate) return;
@@ -529,21 +198,40 @@ export default function JobApplications({
         );
     };
 
-    const handleDragStart = (event: DragStartEvent) => {
-        setActiveDragId(String(event.active.id));
-    };
-
-    const handleDragEnd = (event: DragEndEvent) => {
-        setActiveDragId(null);
-        const { active, over } = event;
-        if (!over) return;
-        const appId = String(active.id);
-        const nextStage = String(over.id) as ApplicationStage;
-        handleStageChange(appId, nextStage);
-    };
-
-    const handleDragCancel = () => {
-        setActiveDragId(null);
+    const handleExportCsv = () => {
+        const stageLabelMap = Object.fromEntries(
+            PIPELINE_STAGES.map((st) => [st.key, st.label]),
+        );
+        const slug = job.title
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/(^-|-$)/g, '');
+        downloadCsv(
+            `pipeline-${slug || 'lowongan'}.csv`,
+            [
+                'Nama Kandidat',
+                'Email',
+                'Telepon',
+                'Tahap',
+                'Skor AI (%)',
+                'Status Ekstraksi',
+                'Keahlian',
+                'Ringkasan AI',
+                'Catatan HR',
+            ],
+            filteredItems.map((app) => [
+                app.candidate?.full_name ?? 'Kandidat',
+                app.candidate?.email ?? '',
+                app.candidate?.phone ?? '',
+                stageLabelMap[app.stage] ?? app.stage,
+                app.ai_match_score ?? '',
+                app.candidate?.extraction_status ?? '',
+                (app.candidate?.skills_array ?? []).join('; '),
+                app.ai_match_summary ?? '',
+                app.hr_notes ?? '',
+            ]),
+        );
+        toast.success(`${filteredItems.length} data pelamar diekspor ke CSV.`);
     };
 
     // Batch CV Upload Form
@@ -627,14 +315,8 @@ export default function JobApplications({
         );
     };
 
-    const sortKey =
-        typeof filters?.sort === 'string' && filters.sort
-            ? filters.sort
-            : 'created_at';
-    const sortDir =
-        typeof filters?.direction === 'string' && filters.direction
-            ? filters.direction
-            : 'desc';
+    const sortKey = safeFilterValue(filters?.sort, 'created_at');
+    const sortDir = safeFilterValue(filters?.direction, 'desc');
     const currentSortValue = `${sortKey}:${sortDir}`;
 
     return (
@@ -751,6 +433,18 @@ export default function JobApplications({
                             </Button>
                         </div>
 
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleExportCsv}
+                            disabled={filteredItems.length === 0}
+                            className="h-9 gap-1.5 text-xs"
+                        >
+                            <Download className="size-3.5" />
+                            Export CSV
+                        </Button>
+
                         {canMutate && (
                             <Button
                                 type="button"
@@ -786,53 +480,16 @@ export default function JobApplications({
                         }
                     />
                 ) : viewMode === 'kanban' ? (
-                    <DndContext
-                        sensors={sensors}
-                        collisionDetection={kanbanCollisionDetection}
-                        onDragStart={handleDragStart}
-                        onDragEnd={handleDragEnd}
-                        onDragCancel={handleDragCancel}
-                    >
-                        <div
-                            ref={boardRef}
-                            onPointerDown={handleBoardPointerDown}
-                            onPointerMove={handleBoardPointerMove}
-                            onPointerUp={stopBoardPan}
-                            onPointerLeave={stopBoardPan}
-                            className={cn(
-                                'flex gap-4 overflow-x-auto pb-4',
-                                isPanning ? 'cursor-grabbing' : 'cursor-grab',
-                            )}
-                        >
-                            {STAGES.map((st) => (
-                                <KanbanColumn
-                                    key={st.key}
-                                    stage={st.key}
-                                    label={st.label}
-                                    accent={st.accent}
-                                    items={filteredItems.filter(
-                                        (a) => a.stage === st.key,
-                                    )}
-                                    canMutate={canMutate}
-                                    isDraggingAny={activeDragId !== null}
-                                    onStageChange={handleStageChange}
-                                    onConvert={openConvertModal}
-                                />
-                            ))}
-                        </div>
-
-                        <DragOverlay dropAnimation={dropAnimation}>
-                            {activeDragApp ? (
-                                <div className="w-[260px] rotate-[1.5deg] cursor-grabbing rounded-lg border border-[#F97316] bg-card p-3.5 shadow-2xl ring-2 ring-[#F97316]/60 select-none">
-                                    <KanbanCardContent
-                                        app={activeDragApp}
-                                        canMutate={canMutate}
-                                        isOverlay
-                                    />
-                                </div>
-                            ) : null}
-                        </DragOverlay>
-                    </DndContext>
+                    <KanbanBoard
+                        items={filteredItems}
+                        allItems={items}
+                        canMutate={canMutate}
+                        compareIds={compareIds}
+                        onPreview={(app) => setPreviewAppId(app.id)}
+                        onToggleCompare={handleToggleCompare}
+                        onStageChange={handleStageChange}
+                        onConvert={openConvertModal}
+                    />
                 ) : (
                     <Card>
                         <CardContent className="p-0">
@@ -911,7 +568,7 @@ export default function JobApplications({
                                                                 <SelectValue />
                                                             </SelectTrigger>
                                                             <SelectContent>
-                                                                {STAGES.map(
+                                                                {PIPELINE_STAGES.map(
                                                                     (st) => (
                                                                         <SelectItem
                                                                             key={
@@ -936,7 +593,41 @@ export default function JobApplications({
                                                     )}
                                                 </td>
                                                 <td className="px-4 py-3 text-right">
-                                                    <div className="flex justify-end gap-2">
+                                                    <div className="flex justify-end gap-1.5">
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                setPreviewAppId(
+                                                                    app.id,
+                                                                )
+                                                            }
+                                                            className="h-8 px-2 text-xs"
+                                                            title="Intip ringkasan"
+                                                        >
+                                                            <Eye className="size-3.5" />
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant={
+                                                                compareIds.includes(
+                                                                    app.id,
+                                                                )
+                                                                    ? 'secondary'
+                                                                    : 'ghost'
+                                                            }
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                handleToggleCompare(
+                                                                    app.id,
+                                                                )
+                                                            }
+                                                            className="h-8 px-2 text-xs"
+                                                            title="Bandingkan kandidat"
+                                                        >
+                                                            <Scale className="size-3.5" />
+                                                        </Button>
                                                         <Button
                                                             asChild
                                                             variant="outline"
@@ -979,6 +670,25 @@ export default function JobApplications({
                     </Card>
                 )}
             </div>
+
+            <CandidateCompareBar
+                count={compareIds.length}
+                onCompare={() => setCompareOpen(true)}
+                onReset={() => setCompareIds([])}
+            />
+
+            <CandidatePreviewSheet
+                app={previewApp}
+                canMutate={canMutate}
+                onClose={() => setPreviewAppId(null)}
+                onStageChange={handleStageChange}
+            />
+
+            <CandidateCompareDialog
+                open={compareOpen}
+                onOpenChange={setCompareOpen}
+                apps={comparedApps}
+            />
 
             {/* Modal Batch Upload CV PDF */}
             <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
