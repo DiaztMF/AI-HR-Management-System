@@ -108,7 +108,7 @@ class GoogleSheetsService
         $tabs = [
             'Employees' => [
                 'header' => ['record_id', 'employee_code', 'full_name', 'email', 'phone', 'department', 'position', 'employment_status', 'join_date', 'updated_at'],
-                'rows' => Employee::withTrashed()
+                'rows' => Employee::query()
                     ->orderBy('created_at')
                     ->get()
                     ->map(fn (Employee $employee): array => $this->formatEmployeeRow($employee))
@@ -124,7 +124,7 @@ class GoogleSheetsService
             ],
             'Candidates' => [
                 'header' => ['record_id', 'full_name', 'email', 'phone', 'skills', 'extraction_status', 'created_at'],
-                'rows' => Candidate::withTrashed()
+                'rows' => Candidate::query()
                     ->orderBy('created_at')
                     ->get()
                     ->map(fn (Candidate $candidate): array => $this->formatCandidateRow($candidate))
