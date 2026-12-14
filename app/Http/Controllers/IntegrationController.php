@@ -4,12 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\AuditSource;
 use App\Http\Requests\UpdateSheetsSettingsRequest;
-use App\Jobs\SyncGoogleSheetsJob;
-use App\Models\Application;
-use App\Models\Candidate;
-use App\Models\Employee;
+use App\Jobs\ReconcileGoogleSheetsJob;
 use App\Models\IntegrationSetting;
-use App\Models\JobVacancy;
 use App\Models\SyncLog;
 use App\Models\TelegramBinding;
 use App\Models\TelegramLinkCode;
@@ -72,32 +68,10 @@ class IntegrationController extends Controller
         return back()->with('success', 'Konfigurasi Google Sheets berhasil disimpan.');
     }
 
-    /** Menjadwalkan job sinkronisasi ulang ke Google Sheets untuk seluruh data karyawan, lowongan, kandidat, dan lamaran. */
+    /** Menjadwalkan job rekonsiliasi penuh ke Google Sheets agar seluruh tab bersih dari baris yatim/duplikat. */
     public function resyncSheets(Request $request): RedirectResponse
     {
-        Employee::withTrashed()->select('id')->chunk(100, function ($employees): void {
-            foreach ($employees as $employee) {
-                SyncGoogleSheetsJob::dispatch('employee', $employee->id, 'upsert');
-            }
-        });
-
-        JobVacancy::select('id')->chunk(100, function ($jobs): void {
-            foreach ($jobs as $job) {
-                SyncGoogleSheetsJob::dispatch('job_vacancy', $job->id, 'upsert');
-            }
-        });
-
-        Candidate::withTrashed()->select('id')->chunk(100, function ($candidates): void {
-            foreach ($candidates as $candidate) {
-                SyncGoogleSheetsJob::dispatch('candidate', $candidate->id, 'upsert');
-            }
-        });
-
-        Application::select('id')->chunk(100, function ($applications): void {
-            foreach ($applications as $application) {
-                SyncGoogleSheetsJob::dispatch('application', $application->id, 'upsert');
-            }
-        });
+        ReconcileGoogleSheetsJob::dispatch();
 
         AuditLogger::log(
             actor: $request->user(),
@@ -107,7 +81,7 @@ class IntegrationController extends Controller
             after: ['triggered_at' => now()->toIso8601String()],
         );
 
-        return back()->with('success', 'Sinkronisasi ulang Google Sheets telah dijadwalkan.');
+        return back()->with('success', 'Rekonsiliasi & sinkronisasi ulang Google Sheets telah dijadwalkan.');
     }
 
     /** Membuat kode verifikasi Telegram 6 digit yang berlaku 10 menit dan menonaktifkan kode lama yang belum terpakai. */

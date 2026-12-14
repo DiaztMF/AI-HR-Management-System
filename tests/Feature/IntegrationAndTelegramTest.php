@@ -8,6 +8,7 @@ use App\Enums\ExtractionStatus;
 use App\Enums\JobStatus;
 use App\Enums\SyncStatus;
 use App\Enums\UserRole;
+use App\Jobs\ReconcileGoogleSheetsJob;
 use App\Jobs\SyncGoogleSheetsJob;
 use App\Models\Application;
 use App\Models\AuditLog;
@@ -21,6 +22,8 @@ use App\Models\TelegramLinkCode;
 use App\Models\TelegramPendingAction;
 use App\Models\User;
 use App\Services\GoogleSheetsService;
+use Google\Service\Sheets;
+use Google\Service\Sheets\ValueRange;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -68,7 +71,64 @@ test('admin can configure sheets settings and trigger resync while hr staff cann
         ->post(route('integrations.sheets.resync'))
         ->assertRedirect();
 
-    Queue::assertPushed(SyncGoogleSheetsJob::class, fn (SyncGoogleSheetsJob $job): bool => $job->entityType === 'employee');
+    Queue::assertPushed(ReconcileGoogleSheetsJob::class);
+});
+
+test('reconcile job clears stale rows and writes exact db rows for all sheets tabs', function (): void {
+    IntegrationSetting::create(['key' => 'google_spreadsheet_id', 'value' => 'sheet-reconcile-1']);
+
+    $employee = Employee::create([
+        'employee_code' => 'EMP-2026-0001',
+        'full_name' => 'Budi',
+        'email' => 'budi@company.local',
+        'department' => 'Engineering',
+        'position' => 'Dev',
+        'employment_status' => EmploymentStatus::Permanent,
+        'join_date' => '2026-01-01',
+        'is_active' => true,
+    ]);
+
+    $valuesResource = Mockery::mock();
+    $valuesResource->shouldReceive('get')
+        ->times(4)
+        ->andReturn(new ValueRange([
+            'values' => [
+                ['record_id'],
+                ['stale-id-1'],
+                ['stale-id-2'],
+            ],
+        ]));
+    $valuesResource->shouldReceive('clear')->times(4);
+    $valuesResource->shouldReceive('update')
+        ->times(4)
+        ->withArgs(function (string $spreadsheetId, string $range, ValueRange $body) use ($employee): bool {
+            if ($range === 'Employees!A1') {
+                $rows = $body->getValues();
+
+                return count($rows) === 2 && ($rows[1][0] ?? null) === $employee->id;
+            }
+
+            return true;
+        });
+
+    $sheetsClient = Mockery::mock(Sheets::class);
+    $sheetsClient->spreadsheets_values = $valuesResource;
+
+    $stats = app(GoogleSheetsService::class)->reconcileAllTabs($sheetsClient);
+
+    expect($stats['Employees'])->toBe(['previous_rows' => 2, 'synced_rows' => 1])
+        ->and($stats['Jobs'])->toBe(['previous_rows' => 2, 'synced_rows' => 0]);
+
+    $mockService = Mockery::mock(GoogleSheetsService::class);
+    $mockService->shouldReceive('resolveSpreadsheetId')->once()->andReturn('sheet-reconcile-1');
+    $mockService->shouldReceive('reconcileAllTabs')->once()->andReturn($stats);
+
+    (new ReconcileGoogleSheetsJob)->handle($mockService);
+
+    expect(SyncLog::where('entity_type', 'all_tabs')
+        ->where('operation', 'reconcile')
+        ->where('status', SyncStatus::Success)
+        ->exists())->toBeTrue();
 });
 
 test('any active user can generate a 6-digit telegram link code', function (): void {
