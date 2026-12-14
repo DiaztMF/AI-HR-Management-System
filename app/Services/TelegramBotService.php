@@ -419,6 +419,7 @@ class TelegramBotService
         $stage = is_string($args['stage'] ?? null) ? trim($args['stage']) : '';
 
         $count = Application::query()
+            ->whereHas('candidate')
             ->when($jobId !== '', fn (Builder $q) => $q->where('job_vacancy_id', $jobId))
             ->when($stage !== '', fn (Builder $q) => $q->where('stage', $stage))
             ->count();

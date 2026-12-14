@@ -21,7 +21,7 @@ class DashboardController extends Controller
     {
         $funnel = collect(ApplicationStage::cases())->map(fn (ApplicationStage $stage): array => [
             'stage' => $stage->value,
-            'count' => Application::where('stage', $stage)->count(),
+            'count' => Application::whereHas('candidate')->where('stage', $stage)->count(),
         ])->all();
 
         $departments = Employee::query()
@@ -41,13 +41,15 @@ class DashboardController extends Controller
             'summary' => [
                 'active_employees_count' => Employee::where('is_active', true)->count(),
                 'open_jobs_count' => JobVacancy::where('status', JobStatus::Open)->count(),
-                'monthly_applications_count' => Application::whereMonth('created_at', now()->month)
+                'monthly_applications_count' => Application::whereHas('candidate')
+                    ->whereMonth('created_at', now()->month)
                     ->whereYear('created_at', now()->year)
                     ->count(),
-                'interview_offering_count' => Application::whereIn('stage', [
-                    ApplicationStage::Interview,
-                    ApplicationStage::Offering,
-                ])->count(),
+                'interview_offering_count' => Application::whereHas('candidate')
+                    ->whereIn('stage', [
+                        ApplicationStage::Interview,
+                        ApplicationStage::Offering,
+                    ])->count(),
                 'recruitment_funnel' => $funnel,
                 'department_distribution' => $departments,
                 'recent_activities' => AuditLog::with('actor:id,name')->latest('created_at')->limit(10)->get(),

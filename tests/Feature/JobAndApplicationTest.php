@@ -6,6 +6,7 @@ use App\Enums\EmploymentType;
 use App\Enums\ExtractionStatus;
 use App\Enums\JobStatus;
 use App\Enums\UserRole;
+use App\Jobs\ReconcileGoogleSheetsJob;
 use App\Jobs\SyncGoogleSheetsJob;
 use App\Models\Application;
 use App\Models\AuditLog;
@@ -243,4 +244,58 @@ test('applications can be filtered by stage, sorted by ai score, and moved acros
     expect($stageLog)->not->toBeNull()
         ->and($stageLog->before_json['stage'])->toBe(ApplicationStage::Applied->value)
         ->and($stageLog->after_json['stage'])->toBe(ApplicationStage::Interview->value);
+});
+
+test('archiving a candidate redirects to job applications and excludes archived candidate from kanban, job counts, and dashboard', function (): void {
+    Queue::fake();
+    $hr = User::factory()->create(['role' => UserRole::HrStaff]);
+
+    $job = JobVacancy::create([
+        'title' => 'Backend Engineer',
+        'department' => 'Engineering',
+        'location' => 'Jakarta',
+        'employment_type' => EmploymentType::FullTime,
+        'description' => 'Build APIs',
+        'must_have_skills' => ['PHP'],
+        'nice_to_have_skills' => [],
+        'min_experience_years' => 2,
+        'status' => JobStatus::Open,
+        'created_by' => $hr->id,
+    ]);
+
+    $candidate = Candidate::create([
+        'full_name' => 'Archived Candidate',
+        'email' => 'archived@example.com',
+        'skills_array' => ['PHP'],
+        'cv_storage_key' => 'cvs/archived.pdf',
+        'extraction_status' => ExtractionStatus::Ready,
+    ]);
+
+    Application::create([
+        'job_vacancy_id' => $job->id,
+        'candidate_id' => $candidate->id,
+        'stage' => ApplicationStage::Applied,
+        'ai_match_score' => 90,
+    ]);
+
+    $this->actingAs($hr)
+        ->delete(route('candidates.destroy', $candidate))
+        ->assertRedirect(route('jobs.applications.index', $job));
+
+    Queue::assertPushed(ReconcileGoogleSheetsJob::class);
+
+    $this->actingAs($hr)
+        ->get(route('jobs.applications.index', $job))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('applications', 0));
+
+    $this->actingAs($hr)
+        ->get(route('jobs.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('jobs.data.0.applications_count', 0));
+
+    $this->actingAs($hr)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('summary.monthly_applications_count', 0));
 });

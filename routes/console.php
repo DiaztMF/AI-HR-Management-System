@@ -21,4 +21,4 @@ Artisan::command('sheets:reconcile {--sync : Jalankan langsung tanpa antrean}', 
     $this->info('Job rekonsiliasi Google Sheets telah dimasukkan ke antrean.');
 })->purpose('Memeriksa, membersihkan duplikat/baris yatim, dan menyinkronkan ulang seluruh tab Google Sheets');
 
-Schedule::job(new ReconcileGoogleSheetsJob)->dailyAt('02:00');
+Schedule::job(new ReconcileGoogleSheetsJob)->dailyAt('02:00')->onOneServer();

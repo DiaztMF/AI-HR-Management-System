@@ -6,6 +6,7 @@ use App\Enums\AuditSource;
 use App\Enums\ExtractionStatus;
 use App\Http\Requests\UpdateCandidateRequest;
 use App\Jobs\ProcessCvExtractionJob;
+use App\Jobs\ReconcileGoogleSheetsJob;
 use App\Jobs\SyncGoogleSheetsJob;
 use App\Models\Application;
 use App\Models\Candidate;
@@ -111,7 +112,7 @@ class CandidateController extends Controller
             after: ['deleted_at' => $candidate->deleted_at?->toIso8601String()],
         );
 
-        SyncGoogleSheetsJob::dispatch('candidate', $candidate->id, 'upsert');
+        ReconcileGoogleSheetsJob::dispatch();
 
         $jobId = $candidate->applications()->value('job_vacancy_id');
 
