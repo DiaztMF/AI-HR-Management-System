@@ -113,7 +113,15 @@ class CandidateController extends Controller
 
         SyncGoogleSheetsJob::dispatch('candidate', $candidate->id, 'upsert');
 
-        return back()->with('success', 'Kandidat berhasil diarsipkan.');
+        $jobId = $candidate->applications()->value('job_vacancy_id');
+
+        if (is_string($jobId) && $jobId !== '') {
+            return redirect()->route('jobs.applications.index', $jobId)
+                ->with('success', 'Kandidat berhasil diarsipkan.');
+        }
+
+        return redirect()->route('jobs.index')
+            ->with('success', 'Kandidat berhasil diarsipkan.');
     }
 
     /** Mengulang proses ekstraksi CV dan penilaian AI dengan mereset status ke pending dan men-dispatch job ulang. */

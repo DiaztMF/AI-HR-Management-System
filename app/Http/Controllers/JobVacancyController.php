@@ -30,7 +30,7 @@ class JobVacancyController extends Controller
         $department = $request->string('department')->trim()->toString();
 
         $jobs = JobVacancy::query()
-            ->withCount('applications')
+            ->withCount(['applications' => fn (Builder $query) => $query->whereHas('candidate')])
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $subQuery) use ($search): void {
                     $subQuery->whereLike('title', "%{$search}%")

@@ -39,6 +39,7 @@ class ApplicationController extends Controller
         $sortDirection = $direction === 'asc' ? 'asc' : 'desc';
 
         $applications = $job->applications()
+            ->whereHas('candidate')
             ->with(['candidate.employee'])
             ->when($stage !== '', fn (Builder $query) => $query->where('stage', $stage))
             ->orderBy($sortColumn, $sortDirection)

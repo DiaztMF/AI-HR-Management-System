@@ -132,7 +132,9 @@ class GoogleSheetsService
             ],
             'Applications' => [
                 'header' => ['record_id', 'job_title', 'candidate_name', 'stage', 'ai_match_score', 'ai_match_summary', 'updated_at'],
-                'rows' => Application::with(['jobVacancy', 'candidate' => fn ($q) => $q->withTrashed()])
+                'rows' => Application::query()
+                    ->whereHas('candidate')
+                    ->with(['jobVacancy', 'candidate'])
                     ->orderBy('created_at')
                     ->get()
                     ->map(fn (Application $application): array => $this->formatApplicationRow($application))
