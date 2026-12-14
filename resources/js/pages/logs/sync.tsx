@@ -1,10 +1,10 @@
 import { Head, router } from '@inertiajs/react';
-import { RefreshCw, RotateCcw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/hr/empty-state';
+import { FilterActions } from '@/components/hr/filter-actions';
 import { PaginationBar } from '@/components/hr/pagination-bar';
 import { SyncStatusBadge } from '@/components/hr/status-badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     Select,
@@ -134,16 +134,14 @@ export default function SyncLogsIndex({ logs, filters }: Props) {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex justify-end sm:col-span-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={resetFilters}
-                                    className="w-full gap-1.5"
-                                >
-                                    <RotateCcw className="size-3.5" />
-                                    Reset
-                                </Button>
+                            <div className="sm:col-span-2">
+                                <FilterActions
+                                    onReset={resetFilters}
+                                    hasActiveFilters={
+                                        entityType !== 'all' || status !== 'all'
+                                    }
+                                    showSubmit={false}
+                                />
                             </div>
                         </div>
                     </CardContent>

@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
+    ArrowUpRight,
     Briefcase,
     CalendarCheck2,
     Clock,
@@ -126,13 +127,19 @@ export default function Dashboard({ summary }: { summary: DashboardSummary }) {
                             Dashboard Eksekutif JMK Group
                         </h1>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Button asChild variant="outline" size="sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="gap-1.5"
+                        >
                             <Link href={employeesIndex()}>
+                                <Users className="size-3.5" />
                                 Direktori Karyawan
                             </Link>
                         </Button>
-                        <Button asChild size="sm">
+                        <Button asChild size="sm" className="gap-1.5">
                             <Link href={jobsIndex()}>
                                 Kelola Lowongan
                                 <ArrowRight className="size-3.5" />
@@ -144,17 +151,22 @@ export default function Dashboard({ summary }: { summary: DashboardSummary }) {
                 {/* 4 KPI Cards */}
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {kpis.map((kpi) => (
-                        <Link key={kpi.title} href={kpi.href} className="group">
+                        <Link
+                            key={kpi.title}
+                            href={kpi.href}
+                            className="group rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        >
                             <Card
                                 className={
                                     kpi.highlight
-                                        ? 'border-orange-300/80 bg-orange-50/60 transition-shadow hover:shadow-md dark:border-orange-500/30 dark:bg-orange-950/20'
-                                        : 'transition-shadow hover:shadow-md'
+                                        ? 'border-orange-300/80 bg-orange-50/60 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md dark:border-orange-500/30 dark:bg-orange-950/20'
+                                        : 'transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-md'
                                 }
                             >
                                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                    <CardTitle className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                    <CardTitle className="flex items-center gap-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                                         {kpi.title}
+                                        <ArrowUpRight className="size-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
                                     </CardTitle>
                                     <div
                                         className={
@@ -241,6 +253,7 @@ export default function Dashboard({ summary }: { summary: DashboardSummary }) {
                                             dataKey="count"
                                             radius={[6, 6, 0, 0]}
                                             maxBarSize={44}
+                                            isAnimationActive={false}
                                         >
                                             {funnelData.map((entry) => (
                                                 <Cell
@@ -327,9 +340,10 @@ export default function Dashboard({ summary }: { summary: DashboardSummary }) {
                                             />
                                             <Bar
                                                 dataKey="count"
-                                                fill="#0F1E2E"
+                                                fill="#0284C7"
                                                 radius={[0, 6, 6, 0]}
                                                 maxBarSize={26}
+                                                isAnimationActive={false}
                                             />
                                         </BarChart>
                                     </ResponsiveContainer>

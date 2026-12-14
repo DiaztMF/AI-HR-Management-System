@@ -1,7 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Code2, FileClock, RotateCcw, Search } from 'lucide-react';
+import { Code2, FileClock, Search } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/hr/empty-state';
+import { FilterActions } from '@/components/hr/filter-actions';
 import { PaginationBar } from '@/components/hr/pagination-bar';
 import { AuditSourceBadge } from '@/components/hr/status-badge';
 import { Button } from '@/components/ui/button';
@@ -100,7 +101,7 @@ export default function AuditLogsIndex({ logs, filters }: Props) {
                             }}
                             className="grid gap-3 md:grid-cols-12"
                         >
-                            <div className="relative md:col-span-4">
+                            <div className="relative md:col-span-3">
                                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
                                     value={action}
@@ -142,23 +143,15 @@ export default function AuditLogsIndex({ logs, filters }: Props) {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex gap-2 md:col-span-2">
-                                <Button
-                                    type="submit"
-                                    variant="secondary"
-                                    className="flex-1"
-                                >
-                                    Filter
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    onClick={resetFilters}
-                                    title="Reset filter"
-                                >
-                                    <RotateCcw className="size-4" />
-                                </Button>
+                            <div className="md:col-span-3">
+                                <FilterActions
+                                    onReset={resetFilters}
+                                    hasActiveFilters={
+                                        action.trim() !== '' ||
+                                        entityType.trim() !== '' ||
+                                        source !== 'all'
+                                    }
+                                />
                             </div>
                         </form>
                     </CardContent>
