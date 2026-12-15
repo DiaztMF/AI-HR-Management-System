@@ -1,5 +1,42 @@
 export type Locale = 'id' | 'en';
 
+export type PublicJobVacancy = {
+    id: string;
+    title: string;
+    department: string;
+    location: string;
+    employment_type: 'full_time' | 'part_time' | 'contract' | 'internship';
+    description: string;
+    must_have_skills: string[];
+    nice_to_have_skills: string[];
+    min_experience_years: number;
+    created_at: string;
+};
+
+export function formatPublicEmploymentType(
+    type: PublicJobVacancy['employment_type'],
+    locale: Locale,
+): string {
+    const labels: Record<
+        Locale,
+        Record<PublicJobVacancy['employment_type'], string>
+    > = {
+        id: {
+            full_time: 'Penuh Waktu',
+            part_time: 'Paruh Waktu',
+            contract: 'Kontrak Proyek',
+            internship: 'Magang',
+        },
+        en: {
+            full_time: 'Full-Time',
+            part_time: 'Part-Time',
+            contract: 'Project Contract',
+            internship: 'Internship',
+        },
+    };
+    return labels[locale][type] ?? type;
+}
+
 export type HeroSlide = {
     tabLabel: string;
     eyebrow: string;
@@ -144,6 +181,38 @@ export type WelcomeCopy = {
         subjectPrefix: string;
         subjectPlaceholder: string;
         bodyTemplate: (position: string) => string;
+    };
+    applyPage: {
+        headTitle: string;
+        backHome: string;
+        eyebrow: string;
+        headline: string;
+        subcopy: string;
+        processTitle: string;
+        steps: Array<{ step: string; title: string; desc: string }>;
+        selectRoleTitle: string;
+        selectRoleHint: string;
+        generalRoleLabel: string;
+        generalRoleDesc: string;
+        assistantTitle: string;
+        assistantSub: string;
+        nameLabel: string;
+        namePlaceholder: string;
+        phoneLabel: string;
+        phonePlaceholder: string;
+        cityLabel: string;
+        cityPlaceholder: string;
+        draftLabel: string;
+        copyDraft: string;
+        toastDraft: string;
+        openGmailWeb: string;
+        attachReminder: string;
+        buildBody: (params: {
+            position: string;
+            fullName: string;
+            phone: string;
+            city: string;
+        }) => string;
     };
 };
 
@@ -291,13 +360,13 @@ export const WELCOME_COPY: Record<Locale, WelcomeCopy> = {
         careers: {
             eyebrow: '03 / Karir di JMK Group',
             headline: 'Peluang Karir bagi Tenaga Teknik Berpengalaman',
-            sendCvBtn: 'Kirim CV (PDF) ke HR',
+            sendCvBtn: 'Lihat Semua Lowongan',
             positionPrefix: 'Posisi',
             expLabel: 'Pengalaman',
-            credLabel: 'Kualifikasi Utama',
+            credLabel: 'Keahlian Utama',
             typeLabel: 'Status Kerja',
             locationPrefix: 'Penempatan:',
-            applyRoleBtn: 'Lamar Posisi Ini',
+            applyRoleBtn: 'Detail & Lamar',
             activeTag: ' · AKTIF',
             defaultPosition: 'Posisi yang Dilamar',
             roles: [
@@ -489,6 +558,60 @@ export const WELCOME_COPY: Record<Locale, WelcomeCopy> = {
             bodyTemplate: (position: string) =>
                 `Yth. Tim Rekrutmen PT Jaya Mandiri Konstruksi (JMK Group),\n\nBersama email ini saya melampirkan CV (PDF) untuk melamar posisi ${position}.\n\nNama Lengkap:\nNo. WhatsApp/Telepon:\nDomisili:\n\nTerima kasih atas perhatiannya.`,
         },
+        applyPage: {
+            headTitle: 'Pendaftaran & Pengiriman CV — JMK Group',
+            backHome: 'Kembali ke Profil JMK',
+            eyebrow: 'Karir · Pengiriman Lamaran Resmi',
+            headline: 'Kirim Lamaran & CV Anda ke Tim HR JMK Group.',
+            subcopy:
+                'Pilih posisi yang sesuai kualifikasi Anda, lengkapi data singkat di bawah ini untuk menyusun format email resmi secara otomatis, lalu lampirkan berkas CV (PDF ≤ 5 MB).',
+            processTitle: 'Alur Seleksi JMK Group',
+            steps: [
+                {
+                    step: '01',
+                    title: 'Pengiriman & Screening CV',
+                    desc: 'Berkas CV PDF diverifikasi kesesuaiannya dengan kebutuhan proyek & sertifikasi.',
+                },
+                {
+                    step: '02',
+                    title: 'Wawancara Teknis & HR',
+                    desc: 'Diskusi mendalam mengenai pengalaman proyek lapangan dan standar K3 bersama user.',
+                },
+                {
+                    step: '03',
+                    title: 'Penawaran Kerja',
+                    desc: 'Penyampaian paket kompensasi, penempatan proyek, dan jadwal bergabung.',
+                },
+                {
+                    step: '04',
+                    title: 'Onboarding Proyek',
+                    desc: 'Induksi keselamatan kerja (SMK3) dan orientasi tim engineering JMK Group.',
+                },
+            ],
+            selectRoleTitle: '1. Pilih Posisi yang Dilamar',
+            selectRoleHint:
+                'Klik salah satu posisi untuk melihat detail kualifikasi',
+            generalRoleLabel: 'Lamaran Umum / Posisi Lainnya',
+            generalRoleDesc:
+                'Untuk talenta teknik atau manajemen konstruksi di luar 4 posisi prioritas di atas.',
+            assistantTitle: '2. Lengkapi Data & Kirim Lamaran',
+            assistantSub:
+                'Data ini membantu menyusun subjek dan isi email resmi agar lamaran Anda langsung diproses tim HR.',
+            nameLabel: 'Nama Lengkap',
+            namePlaceholder: 'Contoh: Budi Santoso, S.T.',
+            phoneLabel: 'No. WhatsApp / Telepon',
+            phonePlaceholder: 'Contoh: 0812-3456-7890',
+            cityLabel: 'Domisili Saat Ini',
+            cityPlaceholder: 'Contoh: Jakarta Selatan',
+            draftLabel: 'Pratinjau Draft Pesan Email',
+            copyDraft: 'Salin Pesan',
+            toastDraft: 'Draft pesan lamaran berhasil disalin.',
+            openGmailWeb: 'Kirim via Gmail Web',
+            attachReminder:
+                'Jangan lupa melampirkan file CV format PDF (maks. 5 MB) sebelum menekan tombol Kirim pada email Anda.',
+            buildBody: ({ position, fullName, phone, city }) =>
+                `Yth. Tim Rekrutmen PT Jaya Mandiri Konstruksi (JMK Group),\n\nBersama email ini saya melampirkan CV (PDF) untuk melamar posisi ${position}.\n\nNama Lengkap: ${fullName || '[Nama Lengkap Anda]'}\nNo. WhatsApp/Telepon: ${phone || '[No. WhatsApp Aktif]'}\nDomisili: ${city || '[Kota Domisili]'}\n\nTerima kasih atas waktu dan perhatiannya.`,
+        },
     },
     en: {
         headTitle: 'PT Jaya Mandiri Konstruksi — Engineering & Construction',
@@ -633,13 +756,13 @@ export const WELCOME_COPY: Record<Locale, WelcomeCopy> = {
         careers: {
             eyebrow: '03 / Careers at JMK Group',
             headline: 'Career Opportunities for Experienced Engineering Talent',
-            sendCvBtn: 'Send CV (PDF) to HR',
+            sendCvBtn: 'View All Openings',
             positionPrefix: 'Role',
             expLabel: 'Experience',
-            credLabel: 'Key Qualification',
+            credLabel: 'Core Skills',
             typeLabel: 'Employment Type',
             locationPrefix: 'Location:',
-            applyRoleBtn: 'Apply for This Role',
+            applyRoleBtn: 'Details & Apply',
             activeTag: ' · ACTIVE',
             defaultPosition: 'Position Applied For',
             roles: [
@@ -830,6 +953,59 @@ export const WELCOME_COPY: Record<Locale, WelcomeCopy> = {
             subjectPlaceholder: '[Your Full Name]',
             bodyTemplate: (position: string) =>
                 `Dear Recruitment Team of PT Jaya Mandiri Konstruksi (JMK Group),\n\nPlease find attached my CV (PDF) for the ${position} position.\n\nFull Name:\nPhone / WhatsApp:\nLocation:\n\nThank you for your consideration.`,
+        },
+        applyPage: {
+            headTitle: 'Careers & CV Submission — JMK Group',
+            backHome: 'Back to Company Profile',
+            eyebrow: 'Careers · Official Application Portal',
+            headline: 'Submit Your Application & CV to JMK Group HR.',
+            subcopy:
+                'Select the role matching your qualifications, fill in your brief details below to auto-generate the official email format, and attach your CV (PDF ≤ 5 MB).',
+            processTitle: 'JMK Group Selection Process',
+            steps: [
+                {
+                    step: '01',
+                    title: 'CV Review & Screening',
+                    desc: 'Your PDF resume is reviewed against project requirements and technical certifications.',
+                },
+                {
+                    step: '02',
+                    title: 'Technical & HR Interview',
+                    desc: 'In-depth discussion on field engineering experience and HSE standards with hiring leads.',
+                },
+                {
+                    step: '03',
+                    title: 'Offer & Assignment',
+                    desc: 'Formal compensation package, project site assignment, and mobilization schedule.',
+                },
+                {
+                    step: '04',
+                    title: 'Project Onboarding',
+                    desc: 'Safety induction (ISO 45001 / SMK3) and integration with JMK Group engineering teams.',
+                },
+            ],
+            selectRoleTitle: '1. Select Position',
+            selectRoleHint: 'Choose a role to review key qualifications',
+            generalRoleLabel: 'General Application / Other Role',
+            generalRoleDesc:
+                'For experienced engineering or construction professionals outside the 4 priority roles above.',
+            assistantTitle: '2. Complete Details & Send Application',
+            assistantSub:
+                'Your details automatically format the official subject line and email body for faster HR review.',
+            nameLabel: 'Full Name',
+            namePlaceholder: 'e.g. Budi Santoso, B.Eng.',
+            phoneLabel: 'Phone / WhatsApp',
+            phonePlaceholder: 'e.g. +62 812-3456-7890',
+            cityLabel: 'Current Location',
+            cityPlaceholder: 'e.g. South Jakarta',
+            draftLabel: 'Email Message Preview',
+            copyDraft: 'Copy Message',
+            toastDraft: 'Email draft copied to clipboard.',
+            openGmailWeb: 'Compose in Gmail Web',
+            attachReminder:
+                'Remember to attach your CV in PDF format (max 5 MB) before clicking Send in your email client.',
+            buildBody: ({ position, fullName, phone, city }) =>
+                `Dear Recruitment Team of PT Jaya Mandiri Konstruksi (JMK Group),\n\nPlease find attached my CV (PDF) for the ${position} position.\n\nFull Name: ${fullName || '[Your Full Name]'}\nPhone / WhatsApp: ${phone || '[Active Phone Number]'}\nLocation: ${city || '[City / Location]'}\n\nThank you for your consideration.`,
         },
     },
 };

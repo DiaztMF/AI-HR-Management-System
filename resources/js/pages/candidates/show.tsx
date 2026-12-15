@@ -14,7 +14,7 @@ import {
     ZoomIn,
     ZoomOut,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import {
     AiMatchScoreBadge,
@@ -51,7 +51,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { update as updateApplicationStage } from '@/routes/applications/stage';
 import {
-    cvUrl as candidateCvUrl,
+    cvFile as candidateCvFile,
     destroy as candidateDestroy,
     reprocess as candidateReprocess,
     update as candidateUpdate,
@@ -71,7 +71,7 @@ export default function CandidateShow({ candidate }: { candidate: Candidate }) {
         auth.user?.role === 'admin' || auth.user?.role === 'hr_staff';
 
     const primaryApp = candidate.applications?.[0] ?? null;
-    const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+    const pdfUrl = candidateCvFile(candidate.id).url;
     const [pdfError, setPdfError] = useState<string | null>(null);
     const [numPages, setNumPages] = useState<number>(1);
     const [pageNumber, setPageNumber] = useState<number>(1);
@@ -93,30 +93,6 @@ export default function CandidateShow({ candidate }: { candidate: Candidate }) {
         application_id: primaryApp?.id ?? '',
         hr_notes: primaryApp?.hr_notes ?? '',
     });
-
-    useEffect(() => {
-        let active = true;
-        fetch(candidateCvUrl(candidate.id).url, {
-            headers: { Accept: 'application/json' },
-        })
-            .then((res) => {
-                if (!res.ok) throw new Error('Tidak dapat memuat tautan CV.');
-                return res.json() as Promise<{ url: string }>;
-            })
-            .then((data) => {
-                if (active) setPdfUrl(data.url);
-            })
-            .catch(() => {
-                if (active) {
-                    setPdfError(
-                        'Pratinjau PDF belum tersedia (file CV belum terunggah ke R2 pada lingkungan lokal).',
-                    );
-                }
-            });
-        return () => {
-            active = false;
-        };
-    }, [candidate.id]);
 
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
