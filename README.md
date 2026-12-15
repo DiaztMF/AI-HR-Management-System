@@ -27,7 +27,7 @@
   <a href="#system-architecture">Architecture</a> ·
   <a href="#role-based-access-control-rbac">RBAC</a> ·
   <a href="#getting-started">Getting Started</a> ·
-  <a href="#project-team--kelompok-1">Team</a>
+  <a href="#project-team--pplg-k2-1">Team</a>
 </p>
 
 ---
@@ -36,7 +36,7 @@
 
 Traditional HR and recruitment workflows often suffer from scattered candidate files, manual CV screening bottlenecks, and out-of-sync spreadsheets. This platform unifies the entire hiring and employee lifecycle into a single **Single Source of Truth**.
 
-> **Project Scenario:** Built as a Final Project (*Proyek Akhir*) by **Kelompok 1**, the system is modeled around **PT Jaya Mandiri Konstruksi (JMK Group)** — a simulated construction & infrastructure enterprise — to demonstrate realistic corporate portal, recruitment, and HR governance workflows.
+> **Project Scenario:** Built as a Final Project (*Proyek Akhir*) by **PPLG K2-1**, the system is modeled around **PT Jaya Mandiri Konstruksi (JMK Group)** — a simulated construction & infrastructure enterprise — to demonstrate realistic corporate portal, recruitment, and HR governance workflows.
 
 | Conventional HR Challenge | AI-HR Management System Solution |
 | :--- | :--- |
@@ -232,7 +232,7 @@ php artisan test --compact
 
 ---
 
-## Project Team — Kelompok 1
+## Project Team — PPLG K2-1
 
 | No | Name | Role |
 | :---: | :--- | :--- |
