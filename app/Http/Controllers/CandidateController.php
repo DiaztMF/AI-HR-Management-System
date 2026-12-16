@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Mengelola profil kandidat, koreksi manual hasil ekstraksi AI, arsip soft-delete, dan akses URL PDF.
@@ -163,5 +164,27 @@ class CandidateController extends Controller
             'url' => $url,
             'expires_at' => $expiresAt->toIso8601String(),
         ]);
+    }
+
+    /** Men-stream file PDF CV secara same-origin dari Cloudflare R2 agar PDF.js bebas hambatan CORS. */
+    public function cvFile(Candidate $candidate): StreamedResponse
+    {
+        Gate::authorize('view', $candidate);
+
+        abort_unless(
+            Storage::disk('r2')->exists($candidate->cv_storage_key),
+            404,
+            'File CV tidak ditemukan di penyimpanan.'
+        );
+
+        return Storage::disk('r2')->response(
+            $candidate->cv_storage_key,
+            'cv.pdf',
+            [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="cv.pdf"',
+                'Cache-Control' => 'private, max-age=300',
+            ],
+        );
     }
 }

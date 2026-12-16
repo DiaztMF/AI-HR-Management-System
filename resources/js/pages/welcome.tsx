@@ -11,20 +11,23 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { CountUp } from '@/components/motion/count-up';
 import { Reveal } from '@/components/motion/reveal';
-import { ApplyGuideModal } from '@/components/welcome/apply-guide-modal';
 import { LanguageSwitcher } from '@/components/welcome/language-switcher';
-import { WELCOME_COPY } from '@/data/welcome-i18n';
-import type { Locale } from '@/data/welcome-i18n';
+import { formatPublicEmploymentType, WELCOME_COPY } from '@/data/welcome-i18n';
+import type { Locale, PublicJobVacancy } from '@/data/welcome-i18n';
 import { cn } from '@/lib/utils';
 import { dashboard, login } from '@/routes';
+import { apply as careersApply } from '@/routes/careers';
 
 const HR_EMAIL = 'recruitment@jmkgroup.co.id';
 const LOCALE_STORAGE_KEY = 'jmk_public_locale';
 
-const CONTAINER =
-    'mx-auto w-full max-w-[1380px] px-[clamp(1.25rem,4vw,3.5rem)]';
+const CONTAINER = 'mx-auto w-full max-w-[1840px] px-[clamp(1.25rem,4vw,4rem)]';
 
-export default function Welcome() {
+export default function Welcome({
+    openJobs = [],
+}: {
+    openJobs?: PublicJobVacancy[];
+}) {
     const { auth } = usePage().props;
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const [locale, setLocale] = useState<Locale>('id');
@@ -35,11 +38,6 @@ export default function Welcome() {
     const [activeHeroIdx, setActiveHeroIdx] = useState(0);
     const [activeRoleIdx, setActiveRoleIdx] = useState(0);
     const [activeYearIdx, setActiveYearIdx] = useState(3);
-
-    const [applyModalOpen, setApplyModalOpen] = useState(false);
-    const [selectedPosition, setSelectedPosition] = useState<string | null>(
-        null,
-    );
 
     useEffect(() => {
         try {
@@ -82,14 +80,11 @@ export default function Welcome() {
 
     const t = WELCOME_COPY[locale];
     const activeSlide = t.heroSlides[activeHeroIdx];
-    const activeRole = t.careers.roles[activeRoleIdx];
+    const featuredJobs = openJobs.slice(0, 4);
+    const safeRoleIdx =
+        featuredJobs.length > 0 ? activeRoleIdx % featuredJobs.length : 0;
+    const activeJob = featuredJobs[safeRoleIdx] ?? null;
     const activeTimeline = t.legacy.items[activeYearIdx];
-    const resolvedPosition = selectedPosition ?? t.careers.defaultPosition;
-
-    const openApplyModal = (position?: string) => {
-        setSelectedPosition(position ?? null);
-        setApplyModalOpen(true);
-    };
 
     return (
         <>
@@ -545,133 +540,166 @@ export default function Welcome() {
                                     </h2>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    onClick={() => openApplyModal()}
+                                <Link
+                                    href={careersApply()}
                                     className="group inline-flex w-fit items-center gap-2 rounded-sm bg-[#0B172A] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#F97316]"
                                 >
                                     {t.careers.sendCvBtn}
                                     <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                                </button>
+                                </Link>
                             </div>
                         </Reveal>
 
-                        {/* Split Feature Banner (fixed desktop height so switching tabs never jumps) */}
-                        <div className="mt-8 grid overflow-hidden rounded-sm bg-[#0B172A] text-white lg:h-[420px] lg:grid-cols-12">
-                            <div className="flex flex-col justify-between p-8 lg:col-span-6 lg:p-11">
-                                <div>
-                                    <p className="font-mono text-[11px] font-bold tracking-[0.16em] text-[#FB923C] uppercase">
-                                        {t.careers.positionPrefix}{' '}
-                                        {activeRole.code} ·{' '}
-                                        {activeRole.department}
-                                    </p>
-                                    <h3 className="font-editorial mt-3 text-2xl leading-snug font-medium sm:text-3xl">
-                                        {activeRole.title}
-                                    </h3>
-                                    <p className="mt-4 text-sm leading-relaxed text-slate-300">
-                                        {activeRole.description}
-                                    </p>
-                                </div>
+                        {/* Dynamic Open Jobs Split Feature Banner (synced live from HR/Admin) */}
+                        {activeJob ? (
+                            <>
+                                <div className="mt-8 grid overflow-hidden rounded-sm bg-[#0B172A] text-white lg:h-[420px] lg:grid-cols-12">
+                                    <div className="flex flex-col justify-between p-8 lg:col-span-6 lg:p-11">
+                                        <div>
+                                            <p className="font-mono text-[11px] font-bold tracking-[0.16em] text-[#FB923C] uppercase">
+                                                {t.careers.positionPrefix}{' '}
+                                                {String(
+                                                    safeRoleIdx + 1,
+                                                ).padStart(2, '0')}{' '}
+                                                · {activeJob.department}
+                                            </p>
+                                            <h3 className="font-editorial mt-3 text-2xl leading-snug font-medium sm:text-3xl">
+                                                {activeJob.title}
+                                            </h3>
+                                            <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-slate-300">
+                                                {activeJob.description}
+                                            </p>
+                                        </div>
 
-                                <div>
-                                    <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
                                         <div>
-                                            <p className="font-mono text-sm font-bold text-[#FB923C] sm:text-base">
-                                                {activeRole.experience}
-                                            </p>
-                                            <p className="mt-0.5 text-[11px] text-slate-400">
-                                                {t.careers.expLabel}
-                                            </p>
-                                        </div>
-                                        <div>
-                                            <p className="font-mono text-sm font-bold text-[#FB923C] sm:text-base">
-                                                {activeRole.credential}
-                                            </p>
-                                            <p className="mt-0.5 text-[11px] text-slate-400">
-                                                {t.careers.credLabel}
-                                            </p>
-                                        </div>
-                                        <div>
-                                            <p className="font-mono text-sm font-bold text-[#FB923C] sm:text-base">
-                                                {activeRole.type}
-                                            </p>
-                                            <p className="mt-0.5 text-[11px] text-slate-400">
-                                                {t.careers.typeLabel}
-                                            </p>
+                                            <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
+                                                <div>
+                                                    <p className="font-mono text-sm font-bold text-[#FB923C] sm:text-base">
+                                                        {activeJob.min_experience_years >
+                                                        0
+                                                            ? `${activeJob.min_experience_years}+ ${locale === 'id' ? 'Tahun' : 'Years'}`
+                                                            : locale === 'id'
+                                                              ? 'Terbuka'
+                                                              : 'Open'}
+                                                    </p>
+                                                    <p className="mt-0.5 text-[11px] text-slate-400">
+                                                        {t.careers.expLabel}
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p className="truncate font-mono text-sm font-bold text-[#FB923C] sm:text-base">
+                                                        {activeJob.must_have_skills
+                                                            .slice(0, 2)
+                                                            .join(' · ') || '—'}
+                                                    </p>
+                                                    <p className="mt-0.5 text-[11px] text-slate-400">
+                                                        {t.careers.credLabel}
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p className="font-mono text-sm font-bold text-[#FB923C] sm:text-base">
+                                                        {formatPublicEmploymentType(
+                                                            activeJob.employment_type,
+                                                            locale,
+                                                        )}
+                                                    </p>
+                                                    <p className="mt-0.5 text-[11px] text-slate-400">
+                                                        {t.careers.typeLabel}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
+                                                <span className="text-xs text-slate-400">
+                                                    {t.careers.locationPrefix}{' '}
+                                                    <strong className="text-slate-200">
+                                                        {activeJob.location}
+                                                    </strong>
+                                                </span>
+                                                <Link
+                                                    href={`${careersApply().url}?job=${encodeURIComponent(activeJob.id)}`}
+                                                    className="group inline-flex items-center gap-2 rounded-sm bg-[#F97316] px-5 py-2.5 text-xs font-bold text-[#0B172A] transition-colors hover:bg-[#EA580C] hover:text-white"
+                                                >
+                                                    {t.careers.applyRoleBtn}
+                                                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                                                </Link>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
-                                        <span className="text-xs text-slate-400">
-                                            {t.careers.locationPrefix}{' '}
-                                            <strong className="text-slate-200">
-                                                {activeRole.location}
-                                            </strong>
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                openApplyModal(activeRole.title)
-                                            }
-                                            className="group inline-flex items-center gap-2 rounded-sm bg-[#F97316] px-5 py-2.5 text-xs font-bold text-[#0B172A] transition-colors hover:bg-[#EA580C] hover:text-white"
-                                        >
-                                            {t.careers.applyRoleBtn}
-                                            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-                                        </button>
+                                    <div className="relative min-h-[260px] lg:col-span-6">
+                                        <img
+                                            src="/images/jmk/real-corporate-office.webp"
+                                            alt="JMK Group Modern Engineering Office"
+                                            className="h-full w-full object-cover"
+                                        />
                                     </div>
                                 </div>
-                            </div>
 
-                            <div className="relative min-h-[260px] lg:col-span-6">
-                                <img
-                                    src="/images/jmk/real-corporate-office.webp"
-                                    alt="JMK Group Modern Engineering Office"
-                                    className="h-full w-full object-cover"
-                                />
+                                {/* Horizontal Open Role Tabs */}
+                                <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                                    {featuredJobs.map((jobItem, idx) => {
+                                        const active = idx === safeRoleIdx;
+                                        const code = String(idx + 1).padStart(
+                                            2,
+                                            '0',
+                                        );
+                                        return (
+                                            <button
+                                                key={jobItem.id}
+                                                type="button"
+                                                onClick={() =>
+                                                    setActiveRoleIdx(idx)
+                                                }
+                                                className={cn(
+                                                    'border-t-2 pt-3 text-left transition-colors',
+                                                    active
+                                                        ? 'border-[#EA580C]'
+                                                        : 'border-slate-300 hover:border-slate-400',
+                                                )}
+                                            >
+                                                <p
+                                                    className={cn(
+                                                        'font-mono text-[11px] font-bold',
+                                                        active
+                                                            ? 'text-[#EA580C]'
+                                                            : 'text-slate-400',
+                                                    )}
+                                                >
+                                                    {code}
+                                                    {active
+                                                        ? t.careers.activeTag
+                                                        : ''}
+                                                </p>
+                                                <p
+                                                    className={cn(
+                                                        'mt-1 line-clamp-1 text-xs leading-snug sm:text-sm',
+                                                        active
+                                                            ? 'font-bold text-[#0B172A]'
+                                                            : 'font-medium text-slate-600',
+                                                    )}
+                                                >
+                                                    {jobItem.title}
+                                                </p>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </>
+                        ) : (
+                            <div className="mt-8 rounded-sm border border-slate-200 bg-white p-10 text-center">
+                                <p className="font-editorial text-xl font-medium text-[#0B172A]">
+                                    {locale === 'id'
+                                        ? 'Saat ini belum ada lowongan terbuka.'
+                                        : 'No open positions at this moment.'}
+                                </p>
+                                <p className="mt-2 text-xs text-slate-500">
+                                    {locale === 'id'
+                                        ? 'Silakan kunjungi halaman karir kami secara berkala untuk pembaruan kebutuhan proyek terbaru.'
+                                        : 'Please check our careers page periodically for upcoming project openings.'}
+                                </p>
                             </div>
-                        </div>
-
-                        {/* 4 Horizontal Role Tabs with Top Active Bar */}
-                        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-                            {t.careers.roles.map((role, idx) => {
-                                const active = idx === activeRoleIdx;
-                                return (
-                                    <button
-                                        key={role.code}
-                                        type="button"
-                                        onClick={() => setActiveRoleIdx(idx)}
-                                        className={cn(
-                                            'border-t-2 pt-3 text-left transition-colors',
-                                            active
-                                                ? 'border-[#EA580C]'
-                                                : 'border-slate-300 hover:border-slate-400',
-                                        )}
-                                    >
-                                        <p
-                                            className={cn(
-                                                'font-mono text-[11px] font-bold',
-                                                active
-                                                    ? 'text-[#EA580C]'
-                                                    : 'text-slate-400',
-                                            )}
-                                        >
-                                            {role.code}
-                                            {active ? t.careers.activeTag : ''}
-                                        </p>
-                                        <p
-                                            className={cn(
-                                                'mt-1 text-xs leading-snug sm:text-sm',
-                                                active
-                                                    ? 'font-bold text-[#0B172A]'
-                                                    : 'font-medium text-slate-600',
-                                            )}
-                                        >
-                                            {role.shortTitle}
-                                        </p>
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        )}
                     </div>
                 </section>
 
@@ -952,13 +980,12 @@ export default function Welcome() {
                                         </a>
                                     </li>
                                     <li>
-                                        <button
-                                            type="button"
-                                            onClick={() => openApplyModal()}
+                                        <Link
+                                            href={careersApply()}
                                             className="hover:text-[#FB923C]"
                                         >
                                             {t.footer.cvGuideLabel}
-                                        </button>
+                                        </Link>
                                     </li>
                                     <li className="text-slate-400">
                                         {HR_EMAIL}
@@ -969,7 +996,7 @@ export default function Welcome() {
 
                         <div
                             aria-hidden="true"
-                            className="mt-12 text-[clamp(3.2rem,11vw,9.5rem)] leading-none font-extrabold tracking-tight text-white/[0.05] select-none"
+                            className="mt-14 py-4 text-center text-[clamp(3.6rem,13.5vw,13rem)] leading-[0.9] font-extrabold tracking-[-0.03em] text-white/95 select-none"
                         >
                             JMK GROUP
                         </div>
@@ -991,14 +1018,6 @@ export default function Welcome() {
                         </div>
                     </div>
                 </footer>
-
-                <ApplyGuideModal
-                    open={applyModalOpen}
-                    onOpenChange={setApplyModalOpen}
-                    hrEmail={HR_EMAIL}
-                    position={resolvedPosition}
-                    copy={t.modal}
-                />
             </div>
         </>
     );

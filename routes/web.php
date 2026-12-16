@@ -8,11 +8,16 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\JobVacancyController;
+use App\Http\Controllers\PublicCareerController;
 use App\Http\Controllers\SyncLogController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', [PublicCareerController::class, 'welcome'])->name('home');
+Route::get('/karir', [PublicCareerController::class, 'index'])->name('careers.apply');
+Route::post('/karir/{job}/apply', [PublicCareerController::class, 'apply'])
+    ->middleware('throttle:public-apply')
+    ->name('careers.submit');
 
 Route::middleware(['auth', 'verified', 'active'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -44,6 +49,7 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
 
     Route::get('candidates/{candidate}', [CandidateController::class, 'show'])->name('candidates.show');
     Route::get('candidates/{candidate}/cv-url', [CandidateController::class, 'cvUrl'])->name('candidates.cv-url');
+    Route::get('candidates/{candidate}/cv-file', [CandidateController::class, 'cvFile'])->name('candidates.cv-file');
 
     Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
 
