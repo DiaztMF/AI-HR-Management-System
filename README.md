@@ -36,15 +36,15 @@
 
 Traditional HR and recruitment workflows often suffer from scattered candidate files, manual CV screening bottlenecks, and out-of-sync spreadsheets. This platform unifies the entire hiring and employee lifecycle into a single **Single Source of Truth**.
 
-> **Project Scenario:** Built as a Final Project (*Proyek Akhir*) by **PPLG K2-1**, the system is modeled around **PT Jaya Mandiri Konstruksi (JMK Group)** — a simulated construction & infrastructure enterprise — to demonstrate realistic corporate portal, recruitment, and HR governance workflows.
+> **Project Scenario:** Built as a Final Project (_Proyek Akhir_) by **PPLG K2-1**, the system is modeled around **PT Jaya Mandiri Konstruksi (JMK Group)** — a simulated construction & infrastructure enterprise — to demonstrate realistic corporate portal, recruitment, and HR governance workflows.
 
-| Conventional HR Challenge | AI-HR Management System Solution |
-| :--- | :--- |
-| **Fragmented CVs** buried in email inboxes and local folders | **Direct Public Apply (`/karir`)** & HR batch upload storing PDFs securely in a private **Cloudflare R2** bucket |
-| **Time-consuming manual CV screening** | **Hybrid ATS CV Scanner** (local PDF parser + Vision AI fallback) producing structured data, `0–100` match scores, and skill gap analysis |
-| **Out-of-sync recruitment spreadsheets** | **Automated One-Way Google Sheets Sync** across 4 tabs (`Employees`, `Jobs`, `Candidates`, `Applications`) keyed by UUID with full Reconcile |
-| **Delayed visibility for HR & Management** | **Executive Recharts Dashboard** + **Authenticated AI Telegram Bot** (`@AIHRManagementBot`) with Tool Calling and 2-step confirmation |
-| **Uncontrolled data access & CORS leaks** | **Strict 3-Role RBAC + Policies**, disabled self-registration, full Audit Trail (`web` vs `telegram`), and **Same-Origin PDF Stream Proxy** |
+| Conventional HR Challenge                                    | AI-HR Management System Solution                                                                                                             |
+| :----------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fragmented CVs** buried in email inboxes and local folders | **Direct Public Apply (`/karir`)** & HR batch upload storing PDFs securely in a private **Cloudflare R2** bucket                             |
+| **Time-consuming manual CV screening**                       | **Hybrid ATS CV Scanner** (local PDF parser + Vision AI fallback) producing structured data, `0–100` match scores, and skill gap analysis    |
+| **Out-of-sync recruitment spreadsheets**                     | **Automated One-Way Google Sheets Sync** across 4 tabs (`Employees`, `Jobs`, `Candidates`, `Applications`) keyed by UUID with full Reconcile |
+| **Delayed visibility for HR & Management**                   | **Executive Recharts Dashboard** + **Authenticated AI Telegram Bot** (`@AIHRManagementBot`) with Tool Calling and 2-step confirmation        |
+| **Uncontrolled data access & CORS leaks**                    | **Strict 3-Role RBAC + Policies**, disabled self-registration, full Audit Trail (`web` vs `telegram`), and **Same-Origin PDF Stream Proxy**  |
 
 ---
 
@@ -52,7 +52,7 @@ Traditional HR and recruitment workflows often suffer from scattered candidate f
 
 - **Dual-Path Portal & Bilingual Company Profile (`GET /`):** Full-width corporate landing page for JMK Group with live **Indonesian / English (`ID | EN`)** language switching, WebP-optimized photography, and real-time sync with `open` job vacancies.
 - **Direct Public Apply (`/karir` & `POST /karir/apply`):** Dedicated career portal where applicants browse open positions and submit PDF CVs (`≤ 5 MB`) directly into Cloudflare R2 — protected by `throttle:public-apply`, triggering automatic AI extraction and landing directly in HR's **Melamar** column.
-- **Trello-Style Kanban Pipeline & Candidate Workspace:** Interactive 6-stage pipeline (*Melamar, Screening, Wawancara, Penawaran, Diterima, Ditolak*) using `@dnd-kit` drag-and-drop alongside a sortable `@tanstack/react-table` view, **Quick-Preview Drawer**, **Side-by-Side Compare Modal**, **Export CSV**, and **Global Search (`Ctrl+K`)**.
+- **Trello-Style Kanban Pipeline & Candidate Workspace:** Interactive 6-stage pipeline (_Melamar, Screening, Wawancara, Penawaran, Diterima, Ditolak_) using `@dnd-kit` drag-and-drop alongside a sortable `@tanstack/react-table` view, **Quick-Preview Drawer**, **Side-by-Side Compare Modal**, **Export CSV**, and **Global Search (`Ctrl+K`)**.
 - **Hybrid ATS CV Scanner & Same-Origin Split-View PDF:** Asynchronous `ProcessCvExtractionJob` (`smalot/pdfparser` with 150 DPI `pdftoppm` + Vision AI fallback) followed by `RunAiMatchingJob`. HR reviews the original PDF side-by-side with AI results via an authenticated same-origin stream proxy (`GET /candidates/{candidate}/cv-file`) eliminating Cloudflare R2 CORS blocks.
 - **Employee Directory & One-Click Conversion:** Full employee CRUD with `SoftDeletes`, department filters, and one-click conversion from `Hired` applicants into active employees with duplicate prevention and auto-suggested NIP (`EMP-YYYY-XXXX`).
 - **Executive Dashboard, Audit Log & Sync Log:** 4 real-time KPI cards, 6-stage Recruitment Funnel & department charts (Recharts), JSON diff Audit Logs (`before_json` / `after_json`), and Google Sheets Sync Logs.
@@ -139,15 +139,15 @@ flowchart LR
 
 ## Tech Stack & Data Model
 
-| Layer | Technology | Responsibility |
-| :--- | :--- | :--- |
-| **Backend & Auth** | Laravel 13 (PHP 8.3+), Laravel Fortify, Laravel Queue (database), Wayfinder | Business logic, 3-role RBAC, rate limiting, background jobs, webhook, type-safe routing |
-| **Frontend SPA** | React 19, Inertia.js v3, TypeScript, Tailwind CSS v4, shadcn/ui, `@dnd-kit`, `@tanstack/react-table`, `react-pdf`, Recharts | Bilingual public portal, `/karir` apply flow, Trello Kanban, Compare Modal, charts, Split-View PDF |
-| **Database** | Neon Serverless PostgreSQL (`pgcrypto`, `pgvector`) & SQLite (tests) | 13 relational tables with UUID domain keys, `SoftDeletes`, audit logs, & job queue |
-| **Object Storage** | Cloudflare R2 (`league/flysystem-aws-s3-v3`) + Laravel Stream Proxy | Private PDF CV storage with CORS-free authenticated same-origin streaming |
-| **AI Engine** | OpenAI-compatible Client (`9Router` + direct Gemini & Nvidia NIM fallback) | Hybrid text/vision CV extraction, `0–100` scoring, gap analysis, & Telegram Tool Calling |
-| **Integrations** | Google Sheets API v4 (`google/apiclient`), Telegram Bot API | Automated 4-tab spreadsheet reporting & interactive chat assistant |
-| **QA & Tooling** | Pest PHP, PHPStan, Laravel Pint, Vite+, TypeScript Compiler, Playwright | 67 feature tests (476 assertions), static analysis, formatting, & live E2E checks |
+| Layer              | Technology                                                                                                                  | Responsibility                                                                                     |
+| :----------------- | :-------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| **Backend & Auth** | Laravel 13 (PHP 8.3+), Laravel Fortify, Laravel Queue (database), Wayfinder                                                 | Business logic, 3-role RBAC, rate limiting, background jobs, webhook, type-safe routing            |
+| **Frontend SPA**   | React 19, Inertia.js v3, TypeScript, Tailwind CSS v4, shadcn/ui, `@dnd-kit`, `@tanstack/react-table`, `react-pdf`, Recharts | Bilingual public portal, `/karir` apply flow, Trello Kanban, Compare Modal, charts, Split-View PDF |
+| **Database**       | Neon Serverless PostgreSQL (`pgcrypto`, `pgvector`) & SQLite (tests)                                                        | 13 relational tables with UUID domain keys, `SoftDeletes`, audit logs, & job queue                 |
+| **Object Storage** | Cloudflare R2 (`league/flysystem-aws-s3-v3`) + Laravel Stream Proxy                                                         | Private PDF CV storage with CORS-free authenticated same-origin streaming                          |
+| **AI Engine**      | OpenAI-compatible Client (`9Router` + direct Gemini & Nvidia NIM fallback)                                                  | Hybrid text/vision CV extraction, `0–100` scoring, gap analysis, & Telegram Tool Calling           |
+| **Integrations**   | Google Sheets API v4 (`google/apiclient`), Telegram Bot API                                                                 | Automated 4-tab spreadsheet reporting & interactive chat assistant                                 |
+| **QA & Tooling**   | Pest PHP, PHPStan, Laravel Pint, Vite+, TypeScript Compiler, Playwright                                                     | 67 feature tests (476 assertions), static analysis, formatting, & live E2E checks                  |
 
 ---
 
@@ -155,18 +155,19 @@ flowchart LR
 
 Public self-registration is disabled (`config/fortify.php`). All internal accounts are provisioned by an Administrator and guarded by `EnsureUserIsActive`, `RoleMiddleware`, and Laravel Policies.
 
-| Role | Entry Point | Capabilities | Security Boundaries |
-| :--- | :--- | :--- | :--- |
-| **Administrator (`admin`)** | `/login` | Full access: Dashboard, Jobs, Pipeline, CV Review, Employees, User Management, Integrations, Full-Diff Audit Logs, Sync Logs | Cannot deactivate own account; all actions logged |
-| **HR Staff (`hr_staff`)** | `/login` | Manage Jobs, upload/review CVs, drag-and-drop Kanban stages, Compare candidates, convert `Hired` → Employee, Telegram Bot | Blocked (`HTTP 403`) on `/users`, Integrations config, Audit Logs, & Sync Logs |
-| **Management (`management`)** | `/login` | Read-only mode: Executive Dashboard, Jobs, Pipeline, Employee Directory, summary Audit Logs, Telegram stats | All write/mutation actions disabled in UI and rejected by Policy (`403`) |
-| **Public Applicant (Guest)** | `/` & `/karir` | Browse bilingual profile & open jobs, submit direct CV PDF application (`≤ 5 MB`) | Rate-limited (`throttle:public-apply`), strict PDF MIME validation, no internal access |
+| Role                          | Entry Point    | Capabilities                                                                                                                 | Security Boundaries                                                                    |
+| :---------------------------- | :------------- | :--------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
+| **Administrator (`admin`)**   | `/login`       | Full access: Dashboard, Jobs, Pipeline, CV Review, Employees, User Management, Integrations, Full-Diff Audit Logs, Sync Logs | Cannot deactivate own account; all actions logged                                      |
+| **HR Staff (`hr_staff`)**     | `/login`       | Manage Jobs, upload/review CVs, drag-and-drop Kanban stages, Compare candidates, convert `Hired` → Employee, Telegram Bot    | Blocked (`HTTP 403`) on `/users`, Integrations config, Audit Logs, & Sync Logs         |
+| **Management (`management`)** | `/login`       | Read-only mode: Executive Dashboard, Jobs, Pipeline, Employee Directory, summary Audit Logs, Telegram stats                  | All write/mutation actions disabled in UI and rejected by Policy (`403`)               |
+| **Public Applicant (Guest)**  | `/` & `/karir` | Browse bilingual profile & open jobs, submit direct CV PDF application (`≤ 5 MB`)                                            | Rate-limited (`throttle:public-apply`), strict PDF MIME validation, no internal access |
 
 ---
 
 ## Getting Started
 
 ### Prerequisites
+
 - **PHP 8.3+** with `pdo_pgsql` / `pgsql` (or SQLite for local tests) & **Composer**
 - **Node.js 20+** & **npm**
 - Optional for scanned PDF vision fallback: `pdftoppm` (`poppler-utils`)
@@ -201,13 +202,14 @@ Open `http://127.0.0.1:8000` for the Public Portal or `http://127.0.0.1:8000/log
 
 Running `php artisan migrate --seed` creates three demo accounts (password: `password`):
 
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| **Administrator** | `admin@hr.local` | `password` |
-| **HR Staff** | `hr@hr.local` | `password` |
-| **Management** | `management@hr.local` | `password` |
+| Role              | Email                 | Password   |
+| :---------------- | :-------------------- | :--------- |
+| **Administrator** | `admin@hr.local`      | `password` |
+| **HR Staff**      | `hr@hr.local`         | `password` |
+| **Management**    | `management@hr.local` | `password` |
 
 ### Environment Configuration Highlights (`.env.example`)
+
 - **Database (`DB_*`):** Configured for Neon Serverless PostgreSQL (`DB_PGSQL_EMULATE_PREPARES` for PgBouncer) and `:memory:` SQLite for automated tests.
 - **Queue (`QUEUE_CONNECTION=database`, `DB_QUEUE_RETRY_AFTER=210`):** Zero-Redis background processing for CV extraction, AI matching, and Sheets sync.
 - **Storage (`R2_*`):** Private Cloudflare R2 bucket (`r2` disk in `config/filesystems.php`).
@@ -234,11 +236,11 @@ php artisan test --compact
 
 ## Project Team — PPLG K2-1
 
-| No | Name | Role |
-| :---: | :--- | :--- |
-| **01** | **Adib Diabi** | Frontend Engineer (FE) |
-| **02** | **Diazt Muhammad Firmansyah** | Backend Engineer (BE) |
-| **03** | **Zaidan Hisyam Albatati** | Quality Control & Testing (QC) |
+|   No   | Name                          | Role                           |
+| :----: | :---------------------------- | :----------------------------- |
+| **01** | **Adib Diabi**                | Frontend Engineer (FE)         |
+| **02** | **Diazt Muhammad Firmansyah** | Backend Engineer (BE)          |
+| **03** | **Zaidan Hisyam Albatati**    | Quality Control & Testing (QC) |
 
 ---
 
